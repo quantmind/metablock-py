@@ -62,10 +62,20 @@ jobs:
             Bring the client in step with the API spec, following
             .github/instructions/update.instructions.md.
             ${{ inputs.full && 'This is a full run: compare every operation of .dev/openapi.json with the managers.' || 'Work from the output of `git diff .dev/openapi.json`.' }}
+      # the branch is pushed with a token of the metablock.io app: a push made
+      # with the token of the run does not start the build workflow
+      - name: App token
+        if: steps.spec.outputs.changed == 'true' || inputs.full
+        uses: actions/create-github-app-token@v2
+        id: app-token
+        with:
+          app-id: 67837
+          private-key: ${{ secrets.METABLOCK_IO_APP_PRIVATE_KEY }}
       - name: Open a pull request
         if: steps.spec.outputs.changed == 'true' || inputs.full
         uses: peter-evans/create-pull-request@v7
         with:
+          token: ${{ steps.app-token.outputs.token }}
           branch: schema-update
           delete-branch: true
           commit-message: Update the client from the API spec
