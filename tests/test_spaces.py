@@ -31,3 +31,34 @@ async def test_get_space_extensions(cli: Metablock) -> None:
 async def test_list_org_extensions(cli: Metablock) -> None:
     extensions = await cli.org_extensions.get_list()
     assert isinstance(extensions, list)
+
+
+async def test_get_org_extension(cli: Metablock) -> None:
+    extensions = await cli.org_extensions.get_list()
+    if not extensions:
+        pytest.skip("organization has no extensions")
+    extension = await cli.org_extensions.get(extensions[0].id)
+    assert extension.id == extensions[0].id
+
+
+async def test_org_extension_spaces(cli: Metablock) -> None:
+    extensions = await cli.org_extensions.get_list()
+    if not extensions:
+        pytest.skip("organization has no extensions")
+    spaces = await cli.org_extensions.spaces(extensions[0].id)
+    assert isinstance(spaces, list)
+
+
+async def test_space_extension_blocks(cli: Metablock) -> None:
+    spaces = await cli.spaces.get_list()
+    extensions = await cli.spaces.extensions(spaces[0].id)
+    if not extensions:
+        pytest.skip("space has no extensions")
+    blocks = await cli.spaces.extension_blocks(spaces[0].id, extensions[0].name)
+    assert isinstance(blocks, list)
+
+
+async def test_space_records(cli: Metablock) -> None:
+    spaces = await cli.spaces.get_list()
+    records = await cli.spaces.records(spaces[0].id)
+    assert isinstance(records, list)

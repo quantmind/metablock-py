@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, ClassVar
 
 from httpx2 import Response as ClientResponse
+from typing_extensions import Annotated, Doc
 
 from .utils import as_dict
 
@@ -13,6 +14,14 @@ if TYPE_CHECKING:  # pragma: no cover
 
 
 Callback = Callable[[ClientResponse], Awaitable[Any]]
+
+# query parameters shared by the paginated listings of the API
+Search = Annotated[str | None, Doc("Search query")]
+Limit = Annotated[int | None, Doc("Limit the number of results")]
+Cursor = Annotated[
+    str | None,
+    Doc("Cursor for pagination, use the x-cursor header from the previous response"),
+]
 
 
 class MetablockError(Exception):

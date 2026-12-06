@@ -1,5 +1,43 @@
 # Release notes
 
+## Unreleased
+
+The client now covers every operation of the API spec, with new managers for
+servers, applications, file systems, dashboards, AI agents and provider
+accounts. A few methods that no longer match the spec were changed or removed;
+see **Breaking changes** below.
+
+### Breaking changes
+
+- `cli.blocks.add_route()` and `cli.blocks.update_route()` were removed: the
+  `/blocks/{block_id}/routes` endpoints are not in the API spec. Set routes with
+  `cli.blocks.update(block_id, routes=[...])`.
+- `cli.user.delete()` was removed: `DELETE /user` is not in the API spec.
+- `cli.spaces.blocks()` returns `BlockEntry` models, as the spec gives for the
+  listing, rather than `Block`; the entries carry no `upstream`, `internal` or
+  `routes`, so fetch the block with `cli.blocks.get()` for those.
+- `cli.blocks.ship()` returns the created `Deployment` model instead of a `dict`.
+- `cli.orgs.create_role()` returns the created role model instead of a `dict`.
+
+### New features
+
+- New managers: `cli.servers`, `cli.apps`, `cli.deployments`, `cli.peerings`,
+  `cli.file_systems`, `cli.instance_types`, `cli.dashboards`, `cli.ai`,
+  `cli.accounts`, `cli.providers`, `cli.countries` and `cli.photos`.
+- Spaces: DNS records (`records`, `create_record`, `update_record`,
+  `delete_record`), `delete_extension` and `extension_blocks`.
+- Blocks: `extensions`, `update_extension` and `delete_extension`.
+- Organizations: `members`, `upload_logo`, and invitations (`invites`,
+  `create_invite`, `delete_invite`).
+- User: `permissions`, `sessions`, `delete_session`, and invitations
+  (`invites`, `get_invite`, `accept_invite`, `decline_invite`).
+- Organization extensions: `get` and `spaces`.
+
+### Improvements and fixes
+
+- `cli.extensions.get_list()` accepts the `name`, `search` and `limit` filters,
+  and `cli.blocks.deployments()` accepts `name` and `search`.
+
 ## v2.0.1
 
 The `ship` command takes a `--timeout` option, defaulting to `METABLOCK_API_TIMEOUT` (60 seconds), replacing the hardcoded 10 second upload timeout.

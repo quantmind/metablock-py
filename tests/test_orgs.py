@@ -32,3 +32,28 @@ async def test_list_extensions(cli: Metablock) -> None:
 async def test_user_tokens(cli: Metablock) -> None:
     tokens = await cli.user.tokens()
     assert isinstance(tokens, list)
+
+
+async def test_org_members(cli: Metablock, org: Org) -> None:
+    members = await cli.orgs.members(org.id)
+    assert isinstance(members, list)
+
+
+async def test_org_invites(cli: Metablock, org: Org) -> None:
+    invites = await cli.orgs.invites(org.id)
+    assert isinstance(invites, list)
+
+
+async def test_user_permissions(cli: Metablock, org: Org) -> None:
+    permissions = await cli.user.permissions(org.id)
+    assert isinstance(permissions, list)
+
+
+async def test_user_sessions(cli: Metablock) -> None:
+    sessions = await cli.user.sessions()
+    assert isinstance(sessions, list)
+
+
+async def test_user_invites(cli: Metablock) -> None:
+    invites = await cli.user.invites()
+    assert isinstance(invites, list)

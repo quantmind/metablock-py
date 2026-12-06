@@ -9,9 +9,14 @@ from typing import Any, Self
 from httpx2 import AsyncClient
 from httpx2 import Response as ClientResponse
 
+from .accounts import Accounts, Providers
+from .ai import Ai
 from .components import Callback, MetablockResponseError
+from .dashboards import Dashboards
 from .extensions import Extensions, OrgExtensions
 from .orgs import Orgs
+from .reference import Countries, Photos
+from .servers import Apps, Deployments, FileSystems, InstanceTypes, Peerings, Servers
 from .spaces import Blocks, Spaces
 from .user import Users
 
@@ -67,6 +72,54 @@ class Metablock:
     @property
     def user(self) -> Users:
         return Users(self)
+
+    @property
+    def servers(self) -> Servers:
+        return Servers(self)
+
+    @property
+    def apps(self) -> Apps:
+        return Apps(self)
+
+    @property
+    def deployments(self) -> Deployments:
+        return Deployments(self)
+
+    @property
+    def instance_types(self) -> InstanceTypes:
+        return InstanceTypes(self)
+
+    @property
+    def peerings(self) -> Peerings:
+        return Peerings(self)
+
+    @property
+    def file_systems(self) -> FileSystems:
+        return FileSystems(self)
+
+    @property
+    def dashboards(self) -> Dashboards:
+        return Dashboards(self)
+
+    @property
+    def ai(self) -> Ai:
+        return Ai(self)
+
+    @property
+    def providers(self) -> Providers:
+        return Providers(self)
+
+    @property
+    def accounts(self) -> Accounts:
+        return Accounts(self)
+
+    @property
+    def countries(self) -> Countries:
+        return Countries(self)
+
+    @property
+    def photos(self) -> Photos:
+        return Photos(self)
 
     async def close(self) -> None:
         if self.session and self.session_owner:

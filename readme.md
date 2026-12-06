@@ -60,7 +60,19 @@ await cli.blocks.ship(block.id, "path/to/bundle.zip", env="prod")
 
 extensions = await cli.org_extensions.get_list()
 org = await cli.orgs.get("my-org")
+members = await cli.orgs.members(org.id)
+
+# servers and the applications running on them
+servers = await cli.servers.get_list()
+apps = await cli.servers.apps(servers[0].id)
+logs = await cli.apps.logs(apps[0].id, limit=50)
 ```
+
+The client exposes these managers: `cli.spaces`, `cli.blocks`, `cli.orgs`,
+`cli.extensions`, `cli.org_extensions`, `cli.user`, `cli.servers`, `cli.apps`,
+`cli.deployments`, `cli.peerings`, `cli.file_systems`, `cli.instance_types`,
+`cli.dashboards`, `cli.ai`, `cli.accounts`, `cli.providers`, `cli.countries` and
+`cli.photos`.
 
 The managers follow the API spec committed as `.dev/openapi.json`. The `schema`
 workflow downloads the spec every day and, when it changed, opens a pull

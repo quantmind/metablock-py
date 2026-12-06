@@ -4,12 +4,12 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from .components import Manager
-from .schema import ApiToken, OrgMember, User
+from .schema import ApiToken, OrgInvite, OrgMember, OrgPermission, Session, User
 
 
 @dataclass
 class Users(Manager):
-    """Manage the authenticated user and its API tokens"""
+    """Manage the authenticated user, its API tokens, sessions and invitations"""
 
     path: ClassVar[str] = "user"
 
@@ -23,14 +23,15 @@ class Users(Manager):
         payload = await self.cli.patch(self.url, json=data)
         return User(**payload)
 
-    async def delete(self) -> None:
-        """Delete the authenticated user"""
-        await self.cli.delete(self.url)
-
     async def orgs(self, **kwargs: Any) -> list[OrgMember]:
         """List the organizations the user belongs to"""
         data = await self.cli.get(f"{self.url}/orgs", **kwargs)
         return [OrgMember(**o) for o in data]
+
+    async def permissions(self, org_id_or_name: str) -> list[OrgPermission]:
+        """Get the permissions of the user in an organization"""
+        data = await self.cli.get(f"{self.url}/orgs/{org_id_or_name}/permissions")
+        return [OrgPermission(p) for p in data]
 
     async def tokens(self, **kwargs: Any) -> list[ApiToken]:
         """List the user API tokens"""
@@ -45,3 +46,32 @@ class Users(Manager):
     async def delete_token(self, token_id: str) -> None:
         """Delete one of the user API tokens"""
         await self.cli.delete(f"{self.url}/tokens/{token_id}")
+
+    async def sessions(self) -> list[Session]:
+        """List the user sessions"""
+        data = await self.cli.get(f"{self.url}/sessions")
+        return [Session(**s) for s in data]
+
+    async def delete_session(self, session_id: str) -> None:
+        """Close one of the user sessions"""
+        await self.cli.delete(f"{self.url}/sessions/{session_id}")
+
+    async def invites(self) -> list[OrgInvite]:
+        """List the invitations addressed to the user"""
+        data = await self.cli.get(f"{self.url}/invites")
+        return [OrgInvite(**i) for i in data]
+
+    async def get_invite(self, token: str) -> OrgInvite:
+        """Read an invitation by its token"""
+        data = await self.cli.get(f"{self.url}/invites/{token}")
+        return OrgInvite(**data)
+
+    async def accept_invite(self, token: str) -> OrgInvite:
+        """Accept an invitation"""
+        data = await self.cli.post(f"{self.url}/invites/{token}/accept")
+        return OrgInvite(**data)
+
+    async def decline_invite(self, token: str) -> OrgInvite:
+        """Decline an invitation"""
+        data = await self.cli.post(f"{self.url}/invites/{token}/decline")
+        return OrgInvite(**data)
