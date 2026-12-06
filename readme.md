@@ -62,6 +62,10 @@ extensions = await cli.org_extensions.get_list()
 org = await cli.orgs.get("my-org")
 ```
 
+The managers follow the API spec committed as `.dev/openapi.json`. The `schema`
+workflow downloads the spec every day and, when it changed, opens a pull
+request that updates the models and the managers.
+
 ## Command line
 
 You can also use the client from the command line, to do so, install the package with the `cli` extra:

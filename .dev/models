@@ -3,8 +3,12 @@
 # Regenerate metablock/schema.py from the metablock OpenAPI spec.
 #
 # Usage:
-#   ./.dev/models                       # generate from the live API spec
+#   ./.dev/models                       # download the live API spec to
+#                                       # .dev/openapi.json and generate from it
 #   ./.dev/models path/to/openapi.json  # generate from a local spec
+#
+# .dev/openapi.json is committed: it is the spec the client was written for, so its
+# diff shows which operations of the API changed.
 #
 # The output is generated code: never edit metablock/schema.py by hand, edit
 # this script and regenerate. The models are plain data; all behaviour lives in
@@ -20,21 +24,24 @@
 #                         responses would fail validation.
 set -e
 
-SPEC="${1:-https://api.metablock.io/v1/openapi.json}"
+URL="https://api.metablock.io/v1/openapi.json"
+SPEC="${1:-.dev/openapi.json}"
 OUT="metablock/schema.py"
+
+if [[ $# -eq 0 ]]; then
+    DOWNLOAD="$(mktemp)"
+    curl -fsSL "$URL" -o "$DOWNLOAD"
+    uv run python -m json.tool --no-ensure-ascii "$DOWNLOAD" "$SPEC"
+    rm "$DOWNLOAD"
+    echo "wrote ${SPEC}"
+fi
 
 # module docstring rather than a comment, so the warning survives into help(),
 # IDE hovers and generated docs
 HEADER=$'"""Data models generated from the metablock OpenAPI spec.\n\nDo not edit this module by hand: change ./.dev/models and run `make models`.\n"""'
 
-if [[ "$SPEC" == http* ]]; then
-    INPUT_ARGS=(--url "$SPEC")
-else
-    INPUT_ARGS=(--input "$SPEC")
-fi
-
 uv run datamodel-codegen \
-    "${INPUT_ARGS[@]}" \
+    --input "$SPEC" \
     --input-file-type openapi \
     --output "$OUT" \
     --output-model-type pydantic_v2.BaseModel \

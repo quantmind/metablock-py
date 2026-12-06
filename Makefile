@@ -23,7 +23,7 @@ lint: 			## run linters and fix
 	@./.dev/lint fix
 
 .PHONY: models
-models:			## regenerate metablock/schema.py from the OpenAPI spec
+models:			## download .dev/openapi.json and regenerate metablock/schema.py from it
 	@./.dev/models
 
 .PHONY: outdated
