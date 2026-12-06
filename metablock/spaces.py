@@ -6,21 +6,26 @@ from typing import Any, ClassVar
 
 from typing_extensions import Annotated, Doc
 
-from .components import Callback, Manager
+from .components import Cursor, Limit, Manager, Search
 from .schema import (
     Block,
+    BlockEntry,
+    BlockExtension,
     Certificate,
     Deployment,
+    DnsRecordType,
     Space,
+    SpaceBlockExtension,
     SpaceExtension,
     SpaceNameServers,
+    SpaceRecord,
 )
 from .utils import Filter, compact_dict, filter_as_tuple
 
 
 @dataclass
 class Spaces(Manager):
-    """Manage spaces and the blocks and extensions inside them"""
+    """Manage spaces and the blocks, records and extensions inside them"""
 
     path: ClassVar[str] = "spaces"
 
@@ -49,6 +54,39 @@ class Spaces(Manager):
         data = await self.cli.get(f"{self.url}/{space_id_or_name}/nameservers")
         return SpaceNameServers(**data)
 
+    async def records(self, space_id_or_name: str) -> list[SpaceRecord]:
+        """List the DNS records of a space"""
+        data = await self.cli.get(f"{self.url}/{space_id_or_name}/records")
+        return [SpaceRecord(**r) for r in data]
+
+    async def create_record(self, space_id_or_name: str, **data: Any) -> SpaceRecord:
+        """Create a DNS record in a space"""
+        payload = await self.cli.post(
+            f"{self.url}/{space_id_or_name}/records", json=data
+        )
+        return SpaceRecord(**payload)
+
+    async def update_record(
+        self,
+        space_id_or_name: str,
+        record_type: DnsRecordType | str,
+        name: str,
+        **data: Any,
+    ) -> SpaceRecord:
+        """Update a DNS record in a space"""
+        payload = await self.cli.put(
+            f"{self.url}/{space_id_or_name}/records/{record_type}/{name}", json=data
+        )
+        return SpaceRecord(**payload)
+
+    async def delete_record(
+        self, space_id_or_name: str, record_type: DnsRecordType | str, name: str
+    ) -> None:
+        """Delete a DNS record from a space"""
+        await self.cli.delete(
+            f"{self.url}/{space_id_or_name}/records/{record_type}/{name}"
+        )
+
     async def blocks(
         self,
         space_id_or_name: str,
@@ -56,14 +94,14 @@ class Spaces(Manager):
         name: Annotated[Filter[str] | None, Doc("Filter by block name")] = None,
         html: Annotated[bool | None, Doc("Filter by HTML blocks")] = None,
         **kwargs: Any,
-    ) -> list[Block]:
+    ) -> list[BlockEntry]:
         """Get a list of blocks in the space"""
         data = await self.cli.get(
             f"{self.url}/{space_id_or_name}/blocks",
             params=compact_dict(name=filter_as_tuple(name), html=html),
             **kwargs,
         )
-        return [Block(**d) for d in data]
+        return [BlockEntry(**d) for d in data]
 
     async def create_block(
         self, space_id_or_name: str, name: str, **kwargs: Any
@@ -90,10 +128,34 @@ class Spaces(Manager):
         )
         return SpaceExtension(**data)
 
+    async def delete_extension(
+        self, space_id_or_name: str, extension_name: str
+    ) -> None:
+        """Remove an extension from a space"""
+        await self.cli.delete(
+            f"{self.url}/{space_id_or_name}/extensions/{extension_name}"
+        )
+
+    async def extension_blocks(
+        self,
+        space_id_or_name: str,
+        extension_name: str,
+        *,
+        search: Search = None,
+        cursor: Cursor = None,
+        limit: Limit = None,
+    ) -> list[SpaceBlockExtension]:
+        """List the blocks of a space with the state of an extension"""
+        data = await self.cli.get(
+            f"{self.url}/{space_id_or_name}/extensions/{extension_name}/blocks",
+            params=compact_dict(search=search, cursor=cursor, limit=limit),
+        )
+        return [SpaceBlockExtension(**b) for b in data]
+
 
 @dataclass
 class Blocks(Manager):
-    """Manage blocks, their routes and their deployments"""
+    """Manage blocks, their extensions and their deployments"""
 
     path: ClassVar[str] = "blocks"
 
@@ -116,18 +178,40 @@ class Blocks(Manager):
         data = await self.cli.get(f"{self.url}/{block_id}/certificate")
         return Certificate(**data)
 
+    async def extensions(self, block_id: str) -> list[BlockExtension]:
+        """List the extensions of a block"""
+        data = await self.cli.get(f"{self.url}/{block_id}/extensions")
+        return [BlockExtension(**e) for e in data]
+
+    async def update_extension(
+        self, block_id: str, extension_name: str, **data: Any
+    ) -> BlockExtension:
+        """Enable an extension in a block"""
+        payload = await self.cli.put(
+            f"{self.url}/{block_id}/extensions/{extension_name}", json=data
+        )
+        return BlockExtension(**payload)
+
+    async def delete_extension(self, block_id: str, extension_name: str) -> None:
+        """Disable an extension in a block"""
+        await self.cli.delete(f"{self.url}/{block_id}/extensions/{extension_name}")
+
     async def deployments(
         self,
         block_id: str,
         *,
         env: Annotated[str | None, Doc("Filter by deployment environment")] = None,
+        name: Annotated[str | None, Doc("Filter by deployment name")] = None,
+        search: Search = None,
         limit: Annotated[int | None, Doc("Maximum number of deployments")] = None,
         cursor: Annotated[str | None, Doc("Cursor for pagination")] = None,
     ) -> list[Deployment]:
         """Get a list of deployments for the block"""
         data = await self.cli.get(
             f"{self.url}/{block_id}/deployments",
-            params=compact_dict(env=env, limit=limit, cursor=cursor),
+            params=compact_dict(
+                env=env, name=name, search=search, limit=limit, cursor=cursor
+            ),
         )
         return [Deployment(**d) for d in data]
 
@@ -138,33 +222,13 @@ class Blocks(Manager):
         name: str = "",
         env: str = "stage",
         **kwargs: Any,
-    ) -> dict:
+    ) -> Deployment:
         """Deploy a bundle to the block"""
         p = Path(bundle_path)
-        return await self.cli.post(
+        data = await self.cli.post(
             f"{self.url}/{block_id}/deployments",
             data=dict(name=name, env=env),
             files=dict(bundle=(p.name, p.read_bytes())),
             **kwargs,
         )
-
-    async def add_route(
-        self, block_id: str, *, callback: Callback | None = None, **kwargs: Any
-    ) -> dict:
-        """Add a new route to the block"""
-        return await self.cli.post(
-            f"{self.url}/{block_id}/routes", json=kwargs, callback=callback
-        )
-
-    async def update_route(
-        self,
-        block_id: str,
-        name: str,
-        *,
-        callback: Callback | None = None,
-        **kwargs: Any,
-    ) -> dict:
-        """Update a route in the block"""
-        return await self.cli.patch(
-            f"{self.url}/{block_id}/routes/{name}", json=kwargs, callback=callback
-        )
+        return Deployment(**data)

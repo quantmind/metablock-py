@@ -1,7 +1,7 @@
 import pytest
 
 from metablock import Metablock
-from metablock.schema import Block
+from metablock.schema import BlockEntry as Block
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
 
@@ -16,6 +16,11 @@ async def block(cli: Metablock) -> Block:
 async def test_get_block(cli: Metablock, block: Block) -> None:
     fetched = await cli.blocks.get(block.id)
     assert fetched.id == block.id
+
+
+async def test_block_extensions(cli: Metablock, block: Block) -> None:
+    extensions = await cli.blocks.extensions(block.id)
+    assert isinstance(extensions, list)
 
 
 async def test_block_deployments(cli: Metablock, block: Block) -> None:

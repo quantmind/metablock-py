@@ -42,11 +42,16 @@ Dependencies are split three ways:
 |---|---|
 | `metablock/schema.py` | **generated** pydantic models — do not edit, see below |
 | `metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
-| `metablock/components.py` | `Manager` base dataclass and the error types |
+| `metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
 | `metablock/spaces.py` | `Spaces` and `Blocks` managers |
-| `metablock/orgs.py` | `Orgs` manager (organizations and their roles) |
+| `metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
 | `metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
-| `metablock/user.py` | `Users` manager |
+| `metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) |
+| `metablock/servers.py` | `Servers`, `Apps`, `Deployments`, `Peerings`, `FileSystems` and `InstanceTypes` managers |
+| `metablock/dashboards.py` | `Dashboards` manager |
+| `metablock/ai.py` | `Ai` manager (`/ai` models, tools and agents) |
+| `metablock/accounts.py` | `Accounts` and `Providers` managers |
+| `metablock/reference.py` | `Countries` and `Photos` managers |
 | `metablock/utils.py` | `compact_dict`, `filter_as_tuple`, `temp_zipfile` helpers |
 | `metablock/cli.py` | `metablock` console script (click), gated behind the `cli` extra |
 
