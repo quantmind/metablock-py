@@ -1,0 +1,66 @@
+# AGENTS.md
+
+Guidance for AI coding agents. The same conventions apply to human contributors.
+
+## Using metablock in another project
+
+If you are writing code that uses the client rather than changing it, read the
+documentation first, it is published in agent friendly form:
+
+- <https://py.metablock.io/ai-agents/index.md>, the patterns of the client and the common mistakes
+- <https://py.metablock.io/llms.txt>, an index of every page
+- <https://py.metablock.io/llms-full.txt>, the whole documentation in one file
+
+The package ships `py.typed`, so a type checker resolves every signature.
+
+## Working in this repository
+
+Set up and check your work with the make targets, run `make help` for the full
+list:
+
+```bash
+make install   # install everything with uv
+make lint      # black, ruff and mypy, with fixes applied
+make test      # pytest with coverage, against the live API
+make docs      # build the documentation in strict mode
+make models    # download the API spec and regenerate metablock/schema.py
+```
+
+Layout:
+
+- `metablock/` the package, with one module per group of managers
+- `metablock/schema.py` the models, generated from `.dev/openapi.json`
+- `metablock/cli.py` the `metablock` command line
+- `tests/` the test suite
+- `docs/` the mkdocs site, `docs/reference/` is generated from docstrings by mkdocstrings
+
+## Conventions
+
+Read the instruction files before making changes, they are the authority:
+
+- [.github/instructions/code.instructions.md](.github/instructions/code.instructions.md), tooling, layout and code conventions
+- [.github/instructions/update.instructions.md](.github/instructions/update.instructions.md), updating the client from the API spec
+- [.github/instructions/makefile.instructions.md](.github/instructions/makefile.instructions.md), makefile conventions
+- [.github/instructions/release.instructions.md](.github/instructions/release.instructions.md), how releases are cut
+
+The points most often missed:
+
+- Never edit `metablock/schema.py` or `.dev/openapi.json` by hand, run
+  `make models`.
+- The transport is `httpx2`, not `httpx`. It is not a typo.
+- Managers hold the behaviour and models hold the data. Never subclass a model
+  to add a method, and never add a re-export to `metablock/__init__.py`.
+- The organization is sent in the `x-metablock-org-id` header, never in the
+  path.
+- The tests call the live API and need `METABLOCK_API_TOKEN`. A test only
+  reads: never write one that creates, updates or deletes anything.
+- A new documentation page gets a line in the `nav` and in the `llmstxt`
+  sections of `mkdocs.yml`, otherwise it is missing from `llms.txt`.
+- Never commit or push unless the developer explicitly asks.
+
+## Before you finish
+
+- `make lint` and `make test` pass.
+- `make docs` passes if you touched `docs/`, `mkdocs.yml` or any docstring.
+- A change worth mentioning has an entry in the `## Unreleased` section of
+  `docs/release-notes.md`.

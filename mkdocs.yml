@@ -43,6 +43,7 @@ nav:
       - Countries and photos: reference/reference.md
       - Models: reference/models.md
       - Command line: reference/cli.md
+  - AI agents: ai-agents.md
   - Release notes: release-notes.md
 
 markdown_extensions:
@@ -56,6 +57,35 @@ markdown_extensions:
 
 plugins:
   - search
+  - llmstxt:
+      markdown_description: >-
+        An asynchronous Python client and a command line for the Metablock API,
+        the API of the Metablock cloud platform (https://metablock.io). The
+        client has one manager per group of endpoints, such as cli.spaces or
+        cli.servers, and the managers return pydantic models generated from the
+        OpenAPI spec of the API. The documentation of the platform is at
+        https://docs.metablock.io.
+      full_output: llms-full.txt
+      sections:
+        Getting started:
+          - index.md: Installation, creating the client and the API token.
+          - ai-agents.md: Read first. The patterns of the client, the mistakes to avoid and how to point a coding agent at this documentation.
+        Client reference:
+          - reference/client.md: The Metablock client, its HTTP verbs and its managers.
+          - reference/orgs.md: Organizations, their members, roles and invitations.
+          - reference/spaces.md: Spaces and blocks, including shipping a bundle to a block.
+          - reference/extensions.md: Public extensions and the extensions of an organization.
+          - reference/user.md: The user, its tokens, sessions and invitations.
+          - reference/servers.md: Servers, applications, deployments, peerings, file systems and instance types.
+          - reference/dashboards.md: Dashboards.
+          - reference/ai.md: AI models, tools and agents.
+          - reference/accounts.md: Accounts and providers.
+          - reference/reference.md: Countries and photos.
+          - reference/models.md: The pydantic models of the API, generated from its OpenAPI spec.
+        Command line:
+          - reference/cli.md: Every command and option of the metablock command line.
+        Background:
+          - release-notes.md: Changes in each release.
   - mkdocstrings:
       handlers:
         python:

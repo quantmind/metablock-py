@@ -3,6 +3,10 @@
 `metablock` is the Python client and the command line for the
 [Metablock API](https://api.metablock.io/v1/docs).
 
+[Metablock](https://metablock.io) is the cloud platform the API belongs to, and
+the [Metablock documentation](https://docs.metablock.io) covers the platform
+itself.
+
 ## Installation
 
 ```bash
@@ -33,3 +37,18 @@ methods of the managers return the [models](reference/models.md) of the API.
 
 The [command line](reference/cli.md) applies block manifests, ships HTML blocks
 and deploys applications.
+
+## AI agents
+
+The documentation is published in a form coding agents can read directly,
+following the [llms.txt](https://llmstxt.org/) convention:
+
+- [Use with AI agents](ai-agents.md): the patterns of the client, the mistakes
+  that are easy to make and how to point an agent at this documentation
+
+- [llms.txt](https://py.metablock.io/llms.txt): an index of every page, each
+  with a one-line description
+- [llms-full.txt](https://py.metablock.io/llms-full.txt): the whole
+  documentation in a single file
+
+Any page is also available as markdown by appending `index.md` to its URL.

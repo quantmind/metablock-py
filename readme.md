@@ -155,3 +155,21 @@ installed and able to use the key the file is encrypted with.
 - A secret of the application which is no longer in the file is removed.
 - Without `--secrets` the command leaves the secrets of the application as
   they are.
+
+## AI agents
+
+The documentation is published in a form coding agents can read directly,
+following the [llms.txt](https://llmstxt.org/) convention:
+
+- [Use with AI agents](https://py.metablock.io/ai-agents/): the patterns of the
+  client, the mistakes that are easy to make and how to point an agent at the
+  documentation.
+- [llms.txt](https://py.metablock.io/llms.txt): an index of every page, each
+  with a one-line description, so an agent can fetch only what it needs.
+- [llms-full.txt](https://py.metablock.io/llms-full.txt): the whole
+  documentation in a single file, API reference included.
+
+Every page is also served as markdown, by appending `index.md` to its URL.
+
+[Metablock](https://metablock.io) is the platform the API belongs to, and its
+documentation is at [docs.metablock.io](https://docs.metablock.io).

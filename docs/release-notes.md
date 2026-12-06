@@ -42,6 +42,15 @@ see **Breaking changes** below.
 - `cli.extensions.get_list()` accepts the `name`, `search` and `limit` filters,
   and `cli.blocks.deployments()` accepts `name` and `search`.
 
+### Documentation and assets
+
+- The documentation publishes [llms.txt](https://py.metablock.io/llms.txt) and
+  [llms-full.txt](https://py.metablock.io/llms-full.txt) for coding agents, with
+  a [page](https://py.metablock.io/ai-agents/) on using the client with them and
+  an `AGENTS.md` in the repository, and
+  its home page links to [metablock.io](https://metablock.io) and
+  [docs.metablock.io](https://docs.metablock.io).
+
 ## v2.0.1
 
 The `ship` command takes a `--timeout` option, defaulting to `METABLOCK_API_TIMEOUT` (60 seconds), replacing the hardcoded 10 second upload timeout.
