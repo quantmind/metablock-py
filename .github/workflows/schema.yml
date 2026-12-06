@@ -47,6 +47,7 @@ jobs:
             echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Update the client
+        id: agent
         if: steps.spec.outputs.changed == 'true' || inputs.full
         uses: anthropics/claude-code-action@v1
         with:
@@ -61,6 +62,12 @@ jobs:
           claude_args: |
             --permission-mode default
             --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status),Bash(make lint),Bash(make test),Bash(uv run pytest:*)"
+      # the action hides the output of the agent, so its error is only in this file
+      - name: Show why the agent failed
+        if: failure() && steps.agent.outputs.execution_file != ''
+        run: jq '.[-1]' "$EXECUTION_FILE" || tail -c 4000 "$EXECUTION_FILE"
+        env:
+          EXECUTION_FILE: ${{ steps.agent.outputs.execution_file }}
       - name: Open a pull request
         if: steps.spec.outputs.changed == 'true' || inputs.full
         uses: peter-evans/create-pull-request@v7
