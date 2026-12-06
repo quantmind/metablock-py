@@ -21,6 +21,10 @@ see **Breaking changes** below.
 
 ### New features
 
+- New `metablock deploy` command: deploys a tag of an application to a server
+  from a YAML manifest, creating the application when the server does not have
+  it. Its `--secrets` option takes the secrets of the application from a file
+  encrypted with sops.
 - New managers: `cli.servers`, `cli.apps`, `cli.deployments`, `cli.peerings`,
   `cli.file_systems`, `cli.instance_types`, `cli.dashboards`, `cli.ai`,
   `cli.accounts`, `cli.providers`, `cli.countries` and `cli.photos`.

@@ -10,6 +10,7 @@ from metablock.cli import main
 
 BUNDLE = Path(__file__).parent / "bundle"
 BLOCKS = Path(__file__).parent / "blocks"
+APP = Path(__file__).parent / "apps" / "web.yaml"
 
 
 def block_name(stem: str) -> str:
@@ -81,6 +82,48 @@ def test_cli_apply(org_id: str, blocks: Path):
     assert result.exit_code == 0
     # created on the first run against a new interpreter, updated afterwards
     assert result.output.rstrip().endswith(f"block {block_name('backend')}")
+
+
+def test_cli_deploy_path_error():
+    runner = CliRunner()
+    result = runner.invoke(main, ["deploy", "foo.yaml"])
+    assert result.exit_code == 2
+    assert "Invalid value for 'PATH': File 'foo.yaml' does not exist" in result.output
+
+
+def test_cli_deploy_no_server():
+    runner = CliRunner()
+    result = runner.invoke(main, ["deploy", str(APP), "--tag", "1.0.0"])
+    assert result.exit_code == 1
+    assert result.output.startswith("metablock server is required")
+
+
+def test_cli_deploy_no_tag():
+    runner = CliRunner()
+    result = runner.invoke(main, ["deploy", str(APP), "--server", "test"])
+    assert result.exit_code == 1
+    assert result.output.startswith("metablock tag is required")
+
+
+def test_cli_deploy_secrets_path_error():
+    runner = CliRunner()
+    result = runner.invoke(main, ["deploy", str(APP), "--secrets", "foo.yaml"])
+    assert result.exit_code == 2
+    assert "Invalid value for '--secrets': File 'foo.yaml' does not exist" in (
+        result.output
+    )
+
+
+def test_cli_deploy_dry_run():
+    runner = CliRunner()
+    result = runner.invoke(
+        main, ["deploy", str(APP), "--server", "test", "--tag", "1.0.0", "--dry-run"]
+    )
+    assert result.exit_code == 0
+    assert "image: nginx" in result.output
+    assert "SERVER: test" in result.output
+    assert "APP: web" in result.output
+    assert 'TAG: "1.0.0"' in result.output
 
 
 def test_cli_ship(ship_block_id: str, org_id: str, bundle: Path):

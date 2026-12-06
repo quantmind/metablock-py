@@ -1,6 +1,7 @@
 __pycache__
 build
 dist
+site
 metablock.egg-info
 
 # mac
