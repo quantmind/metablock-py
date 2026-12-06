@@ -1,11 +1,13 @@
 site_name: metablock
 site_description: Python client and command line for the Metablock API
-site_url: https://quantmind.github.io/metablock-py/
+site_url: https://py.metablock.io/
 repo_url: https://github.com/quantmind/metablock-py
 repo_name: quantmind/metablock-py
 
 theme:
   name: material
+  logo: https://assets.metablock.io/artwork/metablock/dark/metablock-icon.svg
+  favicon: https://assets.metablock.io/artwork/metablock/dark/metablock-icon-32.png
   features:
     - content.code.copy
     - navigation.sections
@@ -13,11 +15,15 @@ theme:
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
+      primary: black
+      accent: amber
       toggle:
         icon: material/brightness-7
         name: Switch to dark mode
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
+      primary: black
+      accent: amber
       toggle:
         icon: material/brightness-4
         name: Switch to light mode

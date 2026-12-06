@@ -8,7 +8,7 @@
 This is an asynchronous python client for [metablock API](https://api.metablock.io/v1/docs).
 
 The reference of the client and of the command line is at
-<https://quantmind.github.io/metablock-py/>.
+<https://py.metablock.io/>.
 
 ## Installation
 
