@@ -55,7 +55,7 @@ jobs:
         run: |
           claude -p "$PROMPT" \
             --permission-mode default \
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status),Bash(make lint),Bash(make test),Bash(uv run pytest:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status),Bash(make lint),Bash(make docs),Bash(make test),Bash(uv run pytest:*)"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PROMPT: |

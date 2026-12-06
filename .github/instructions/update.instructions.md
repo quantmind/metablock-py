@@ -34,6 +34,9 @@ code written here.
 - **New manager**: a `@dataclass` subclassing `Manager`, with a one line
   docstring, exposed as a property of `Metablock` in `metablock/client.py` and
   added to the layout table of `code.instructions.md` and to `readme.md`.
+  It also gets a `::: metablock.<module>.<Manager>` line in the page of its
+  module under `docs/reference/`. A new module gets a new page there, listed
+  under `Reference` in the `nav` of `mkdocs.yml`.
 - **Method name**: follow the names the managers already use.
 
   | Operation | Method |
@@ -98,6 +101,7 @@ not change `version` in `pyproject.toml`.
 ## Before Finishing
 
 - `make lint` passes.
+- `make docs` passes.
 - `make test` passes. A failure of a test that was passing before is fixed in
   the client, never by changing the test.
 - Do not commit, push or open a pull request: the workflow does that.

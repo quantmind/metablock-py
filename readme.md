@@ -7,6 +7,9 @@
 
 This is an asynchronous python client for [metablock API](https://api.metablock.io/v1/docs).
 
+The reference of the client and of the command line is at
+<https://quantmind.github.io/metablock-py/>.
+
 ## Installation
 
 This is a simple python package you can install via pip:
@@ -91,3 +94,64 @@ Then you can use the `metablock` command:
 ```bash
 metablock --help
 ```
+
+### Deploy an application
+
+`metablock deploy` deploys a tag of an application to a server, from the
+manifest of the application:
+
+```bash
+metablock deploy web.yaml --server my-server --tag 1.2.0
+```
+
+The manifest is a YAML file with the fields of the application. The application
+is named after the file, so `web.yaml` is the application `web`:
+
+```yaml
+image: ghcr.io/my-org/web
+cpu: 0.5
+memory: 512
+port: 8080
+env:
+  RELEASE: "{{ tag }}"
+```
+
+The manifest is a template: `{{ server }}`, `{{ app }}` and `{{ tag }}` are
+replaced with the server, the name of the application and the tag.
+
+- When the server does not have the application, the command creates it with
+  the tag.
+- When the server has it, the command updates the fields which differ from the
+  manifest, then deploys the tag when it is not the one running.
+- `--dry-run` prints the manifest and deploys nothing.
+
+`--server` and `--tag` default to the `METABLOCK_SERVER` and `METABLOCK_TAG`
+environment variables.
+
+#### Secrets
+
+The secrets of an application are given in a file of their own, encrypted with
+[sops](https://github.com/getsops/sops), and passed with `--secrets`:
+
+```bash
+metablock deploy web.yaml --server my-server --tag 1.2.0 --secrets web.secrets.yaml
+```
+
+The file has the secrets under a `secrets` key, by name:
+
+```yaml
+secrets:
+  DATABASE_URL: postgres://user:password@host/db
+  API_KEY: a-key
+```
+
+The command decrypts the file with the `sops` command, which has to be
+installed and able to use the key the file is encrypted with.
+
+- The command sends the secrets when the application is created and whenever
+  the file changed since the last deployment. It keeps the hash of the
+  encrypted file in the `METABLOCK_SECRETS_HASH` environment variable of the
+  application to tell.
+- A secret of the application which is no longer in the file is removed.
+- Without `--secrets` the command leaves the secrets of the application as
+  they are.

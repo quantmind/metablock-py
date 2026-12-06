@@ -14,8 +14,12 @@ clean:			## remove python cache files
 	rm -rf .ruff_cache
 	rm -rf .coverage
 
+.PHONY: docs
+docs:			## build the documentation site into site/, failing on any warning
+	@NO_MKDOCS_2_WARNING=1 uv run mkdocs build --strict
+
 .PHONY: install
-install: 		## install packages with uv
+install:		## install packages with uv
 	@./.dev/install
 
 .PHONY: lint

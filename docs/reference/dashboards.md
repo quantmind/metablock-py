@@ -1,0 +1,3 @@
+# Dashboards
+
+::: metablock.dashboards.Dashboards

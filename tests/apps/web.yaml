@@ -1,0 +1,8 @@
+image: nginx
+cpu: 0.25
+memory: 128
+port: 80
+env:
+  SERVER: {{ server }}
+  APP: {{ app }}
+  TAG: "{{ tag }}"
