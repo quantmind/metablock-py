@@ -62,7 +62,16 @@ with httpx, so the migration was import-only.
 ## Generated models
 
 `metablock/schema.py` is generated from the API's OpenAPI spec by `.dev/models`
-(`make models`). **Never edit it by hand** — change the script and regenerate.
+(`make models`), which first downloads the spec to the committed
+`.dev/openapi.json`.
+**Never edit either by hand** — change the script and regenerate.
+
+The `schema` workflow runs `make models` every day. When the spec changed, an
+agent updates the managers, the tests and the release notes following
+[update.instructions.md](./update.instructions.md), and the workflow opens a
+pull request. Run it by hand from the Actions tab, with `full` set to compare
+every operation of the spec with the managers.
+
 Flag choices are documented in the script header; the two non-obvious ones are
 `--disable-timestamp` (keeps regeneration diffs clean) and mapping `format: email`
 to `str` (avoids an `email-validator` runtime dependency, and the spec gives

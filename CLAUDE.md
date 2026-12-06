@@ -2,3 +2,4 @@
 @.github/instructions/code.instructions.md
 @.github/instructions/makefile.instructions.md
 @.github/instructions/release.instructions.md
+@.github/instructions/update.instructions.md
