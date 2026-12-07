@@ -1724,13 +1724,17 @@ class ServerUpdate(BaseModel):
     """
     CPU architectures of the machines of the server. A server with more than one launches whichever machine has capacity, so the images of its applications must be built for each of them. Takes effect when the machines are next replaced
     """
-    size: int | None = Field(1, ge=0, title="Size")
+    size_min: int | None = Field(1, ge=0, title="Size Min")
     """
-    Desired number of instances in the server
+    Number of instances the server always runs. A server with a minimum of 0 runs no instance while none of its applications is running
+    """
+    size_max: int | None = Field(1, ge=1, title="Size Max")
+    """
+    Largest number of instances of the server. The server adds an instance, up to this number, when an application does not fit on the running ones, and removes the instances left empty
     """
     suspended: bool | None = Field(False, title="Suspended")
     """
-    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its size again when resumed
+    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its instances again when resumed
     """
 
 
@@ -2764,13 +2768,17 @@ class Server(BaseModel):
     """
     CPU architectures of the machines of the server. A server with more than one launches whichever machine has capacity, so the images of its applications must be built for each of them. Takes effect when the machines are next replaced
     """
-    size: int | None = Field(1, ge=0, title="Size")
+    size_min: int | None = Field(1, ge=0, title="Size Min")
     """
-    Desired number of instances in the server
+    Number of instances the server always runs. A server with a minimum of 0 runs no instance while none of its applications is running
+    """
+    size_max: int | None = Field(1, ge=1, title="Size Max")
+    """
+    Largest number of instances of the server. The server adds an instance, up to this number, when an application does not fit on the running ones, and removes the instances left empty
     """
     suspended: bool | None = Field(False, title="Suspended")
     """
-    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its size again when resumed
+    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its instances again when resumed
     """
     name: str = Field(..., title="Name")
     """
@@ -2857,13 +2865,17 @@ class ServerCreate(BaseModel):
     """
     CPU architectures of the machines of the server. A server with more than one launches whichever machine has capacity, so the images of its applications must be built for each of them. Takes effect when the machines are next replaced
     """
-    size: int | None = Field(1, ge=0, title="Size")
+    size_min: int | None = Field(1, ge=0, title="Size Min")
     """
-    Desired number of instances in the server
+    Number of instances the server always runs. A server with a minimum of 0 runs no instance while none of its applications is running
+    """
+    size_max: int | None = Field(1, ge=1, title="Size Max")
+    """
+    Largest number of instances of the server. The server adds an instance, up to this number, when an application does not fit on the running ones, and removes the instances left empty
     """
     suspended: bool | None = Field(False, title="Suspended")
     """
-    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its size again when resumed
+    Stop the machines of the server without releasing it - the network, the address range and the connections to other servers are kept, and the server runs its instances again when resumed
     """
     name: str = Field(..., title="Name")
     """

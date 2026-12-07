@@ -18,6 +18,10 @@ see **Breaking changes** below.
   `routes`, so fetch the block with `cli.blocks.get()` for those.
 - `cli.blocks.ship()` returns the created `Deployment` model instead of a `dict`.
 - `cli.orgs.create_role()` returns the created role model instead of a `dict`.
+- The `Server` model, and the bodies of `cli.servers.create()` and
+  `cli.servers.update()`, replace `size` with `size_min`, the number of
+  instances the server always runs, and `size_max`, the number it can scale up
+  to when an application does not fit on the running ones.
 
 ### New features
 
