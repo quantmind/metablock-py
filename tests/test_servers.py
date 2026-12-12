@@ -32,6 +32,20 @@ async def test_server_instances(cli: Metablock) -> None:
     assert isinstance(instances, list)
 
 
+async def test_server_instances_history(cli: Metablock) -> None:
+    servers = await cli.servers.get_list()
+    if not servers:
+        pytest.skip("organization has no servers")
+    instances = await cli.servers.instances(servers[0].id)
+    created = [instance.created for instance in instances]
+    assert created == sorted(created, reverse=True)
+    for instance in instances:
+        assert isinstance(instance.launch_cause, str)
+        assert isinstance(instance.terminate_cause, str)
+        if instance.terminated is None:
+            assert not instance.terminate_cause
+
+
 async def test_server_apps(cli: Metablock) -> None:
     servers = await cli.servers.get_list()
     if not servers:

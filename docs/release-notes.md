@@ -25,6 +25,11 @@ see **Breaking changes** below.
 
 ### New features
 
+- `cli.servers.instances()` lists the instances of a server newest first,
+  including the ones the server no longer runs: the `ServerInstance` model has
+  the new `terminated` timestamp, and the `launch_cause` and `terminate_cause`
+  AWS gave for launching and terminating the instance.
+
 - New `metablock deploy` command: deploys a tag of an application to a server
   from a YAML manifest, creating the application when the server does not have
   it. Its `--secrets` option takes the secrets of the application from a file
