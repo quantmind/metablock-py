@@ -2924,6 +2924,18 @@ class ServerInstance(BaseModel):
     """
     Instance registration timestamp
     """
+    terminated: AwareDatetime | None = Field(None, title="Terminated")
+    """
+    Timestamp when the instance was found gone from the server, empty while it is part of the server
+    """
+    launch_cause: str | None = Field("", title="Launch Cause")
+    """
+    Reason AWS gave for launching the instance, empty when unknown
+    """
+    terminate_cause: str | None = Field("", title="Terminate Cause")
+    """
+    Reason AWS gave for terminating the instance, empty when unknown or when the instance is still part of the server
+    """
 
 
 class AiModel(BaseModel):

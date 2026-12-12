@@ -1697,7 +1697,7 @@
                     "Servers"
                 ],
                 "summary": "List Server Instances",
-                "description": "List the instances of a Server",
+                "description": "List the instances of a Server, newest first. Instances the server no longer runs are listed as `terminated`, with the time they went and the reason given for launching and terminating them",
                 "operationId": "list_server_instances",
                 "security": [
                     {
@@ -13891,6 +13891,31 @@
                         "format": "date-time",
                         "title": "Created",
                         "description": "Instance registration timestamp"
+                    },
+                    "terminated": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "format": "date-time"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Terminated",
+                        "description": "Timestamp when the instance was found gone from the server, empty while it is part of the server"
+                    },
+                    "launch_cause": {
+                        "type": "string",
+                        "title": "Launch Cause",
+                        "description": "Reason AWS gave for launching the instance, empty when unknown",
+                        "default": ""
+                    },
+                    "terminate_cause": {
+                        "type": "string",
+                        "title": "Terminate Cause",
+                        "description": "Reason AWS gave for terminating the instance, empty when unknown or when the instance is still part of the server",
+                        "default": ""
                     }
                 },
                 "type": "object",
