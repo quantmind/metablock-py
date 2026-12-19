@@ -11036,7 +11036,14 @@
                         "description": "Block ID"
                     },
                     "service_id": {
-                        "type": "string",
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
                         "title": "Service Id",
                         "description": "Service ID"
                     },
@@ -11115,12 +11122,6 @@
                         "description": "Upstream URL",
                         "default": ""
                     },
-                    "internal": {
-                        "additionalProperties": true,
-                        "type": "object",
-                        "title": "Internal",
-                        "description": "Internal data"
-                    },
                     "routes": {
                         "items": {
                             "$ref": "#/components/schemas/RouteDetails"
@@ -11139,7 +11140,6 @@
                 "type": "object",
                 "required": [
                     "id",
-                    "service_id",
                     "name",
                     "space",
                     "full_name",
@@ -11252,7 +11252,14 @@
                         "description": "Block ID"
                     },
                     "service_id": {
-                        "type": "string",
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
                         "title": "Service Id",
                         "description": "Service ID"
                     },
@@ -11335,7 +11342,6 @@
                 "type": "object",
                 "required": [
                     "id",
-                    "service_id",
                     "name",
                     "space",
                     "full_name",
@@ -13191,32 +13197,6 @@
                         "type": "string",
                         "title": "Id",
                         "description": "Route ID"
-                    },
-                    "created_at": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "format": "date-time"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Created At",
-                        "description": "When the route was created"
-                    },
-                    "updated_at": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "format": "date-time"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Updated At",
-                        "description": "When the route was last updated"
                     }
                 },
                 "type": "object",
