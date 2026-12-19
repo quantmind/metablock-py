@@ -29,6 +29,11 @@ see **Breaking changes** below.
   including the ones the server no longer runs: the `ServerInstance` model has
   the new `terminated` timestamp, and the `launch_cause` and `terminate_cause`
   AWS gave for launching and terminating the instance.
+- The `Route` and `RouteDetails` models have the new optional `upstream`, the
+  URL of the service receiving the requests of the route when it is not the
+  upstream of the block. Set it in the `routes` passed to
+  `cli.blocks.update()` so one block serves paths answered by different
+  services.
 
 - New `metablock deploy` command: deploys a tag of an application to a server
   from a YAML manifest, creating the application when the server does not have

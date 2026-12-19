@@ -1348,6 +1348,13 @@ class RoleNamedPermissionsOrgPermission(BaseModel):
     """
 
 
+class Upstream2(RootModel[AnyUrl]):
+    root: AnyUrl = Field(..., title="Upstream")
+    """
+    URL of the service receiving the requests of the route, when it is not the upstream of the block
+    """
+
+
 class Route(BaseModel):
     name: str = Field(..., title="Name")
     """
@@ -1390,6 +1397,10 @@ class Route(BaseModel):
     )
     """
     HTTP status code for redirecting to HTTPS
+    """
+    upstream: Upstream2 | None = Field(None, title="Upstream")
+    """
+    URL of the service receiving the requests of the route, when it is not the upstream of the block
     """
 
 
@@ -1435,6 +1446,10 @@ class RouteDetails(BaseModel):
     )
     """
     HTTP status code for redirecting to HTTPS
+    """
+    upstream: Upstream2 | None = Field(None, title="Upstream")
+    """
+    URL of the service receiving the requests of the route, when it is not the upstream of the block
     """
     id: str = Field(..., title="Id")
     """

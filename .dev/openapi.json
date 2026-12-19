@@ -13077,6 +13077,20 @@
                         "title": "Https Redirect Status Code",
                         "description": "HTTP status code for redirecting to HTTPS",
                         "default": 301
+                    },
+                    "upstream": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1,
+                                "format": "uri"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Upstream",
+                        "description": "URL of the service receiving the requests of the route, when it is not the upstream of the block"
                     }
                 },
                 "type": "object",
@@ -13158,6 +13172,20 @@
                         "title": "Https Redirect Status Code",
                         "description": "HTTP status code for redirecting to HTTPS",
                         "default": 301
+                    },
+                    "upstream": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "minLength": 1,
+                                "format": "uri"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Upstream",
+                        "description": "URL of the service receiving the requests of the route, when it is not the upstream of the block"
                     },
                     "id": {
                         "type": "string",
@@ -14754,7 +14782,7 @@
         },
         {
             "name": "Blocks",
-            "description": "Blocks are the fundamental unit in Metablock. They represent individual components or services that can be deployed, managed, and orchestrated within the Metablock ecosystem.\n\nBlocks are created within Spaces, which serve as organizational containers for grouping related Blocks together. Each Block has its own configuration, state, and lifecycle, allowing users to manage them independently.\n\nYou can list all blocks in a space via the the [GET /spaces/{space_name_or_id}/blocks](#tag/Spaces/operation/list_space_blocks_spaces__space_id_or_name__blocks_get) endpoint.\n"
+            "description": "Blocks are the fundamental unit in Metablock. They represent individual components or services that can be deployed, managed, and orchestrated within the Metablock ecosystem.\n\nBlocks are created within Spaces, which serve as organizational containers for grouping related Blocks together. Each Block has its own configuration, state, and lifecycle, allowing users to manage them independently.\n\nA Block sends the requests of its routes to its upstream. A route with an upstream of its own sends its requests there instead, so one Block can serve paths answered by different services.\n\nYou can list all blocks in a space via the the [GET /spaces/{space_name_or_id}/blocks](#tag/Spaces/operation/list_space_blocks_spaces__space_id_or_name__blocks_get) endpoint.\n"
         },
         {
             "name": "Dashboards",
