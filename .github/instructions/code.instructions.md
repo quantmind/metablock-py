@@ -144,7 +144,7 @@ required organization header. The CLI tests are sync (click's `CliRunner` calls
 
 ## Conventions
 
-- Python 3.11–3.14; the CI matrix covers all four
+- Python 3.12–3.15; the CI matrix covers all four
 - `from __future__ import annotations` at the top of modules using forward refs
 - full type annotations — mypy runs with `disallow_untyped_defs` on `metablock`
   and `tests` (relaxed to untyped-ok for `tests.*`)

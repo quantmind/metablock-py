@@ -1,11 +1,22 @@
-# metablock
+# Metablock Python Client
 
-`metablock` is the Python client and the command line for the
-[Metablock API](https://api.metablock.io/v1/docs).
+[Metablock](https://metablock.io) is a cloud platform for hosting web
+applications and running containerised services. Organizations, spaces, blocks,
+servers and deployments are all managed through the
+[Metablock API](https://api.metablock.io/v1/docs), a REST API described by an
+OpenAPI specification.
 
-[Metablock](https://metablock.io) is the cloud platform the API belongs to, and
-the [Metablock documentation](https://docs.metablock.io) covers the platform
-itself.
+`metablock` is the asynchronous Python client for that API. Each resource has a
+manager on the client, such as `cli.spaces` or `cli.servers`, with one method
+per API operation, and every response comes back as a typed Pydantic model
+generated from the specification, so payloads are validated and your editor can
+complete their fields. The package also provides a `metablock` command line
+tool, most often used in CI pipelines to ship a block or deploy a new release of
+an application.
+
+This guide covers installing the client and using it from Python and the
+command line. For the platform itself, including how spaces, blocks and servers
+fit together, see the [Metablock documentation](https://docs.metablock.io).
 
 ## Installation
 

@@ -1,6 +1,6 @@
 # Release notes
 
-## Unreleased
+## v3.0.0
 
 The client now covers every operation of the API spec, with new managers for
 servers, applications, file systems, dashboards, AI agents and provider
@@ -9,56 +9,57 @@ see **Breaking changes** below.
 
 ### Breaking changes
 
+- Python 3.12 is the minimum supported version: Python 3.11 is no longer
+  supported. The build workflow tests Python 3.12 to 3.15.
 - `cli.blocks.add_route()` and `cli.blocks.update_route()` were removed: the
   `/blocks/{block_id}/routes` endpoints are not in the API spec. Set routes with
-  `cli.blocks.update(block_id, routes=[...])`.
-- `cli.user.delete()` was removed: `DELETE /user` is not in the API spec.
+  `cli.blocks.update(block_id, routes=[...])`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
+- `cli.user.delete()` was removed: `DELETE /user` is not in the API spec. ([#32](https://github.com/quantmind/metablock-py/pull/32))
 - `cli.spaces.blocks()` returns `BlockEntry` models, as the spec gives for the
   listing, rather than `Block`; the entries carry no `upstream` or `routes`,
-  so fetch the block with `cli.blocks.get()` for those.
+  so fetch the block with `cli.blocks.get()` for those. ([#32](https://github.com/quantmind/metablock-py/pull/32), [#37](https://github.com/quantmind/metablock-py/pull/37))
 - The `Block` model no longer has the `internal` field, and the `RouteDetails`
-  model no longer has `created_at` and `updated_at`: the API spec dropped them.
+  model no longer has `created_at` and `updated_at`: the API spec dropped them. ([#37](https://github.com/quantmind/metablock-py/pull/37))
 - `service_id` of the `Block` and `BlockEntry` models is optional and can be
-  `None`, as the API spec now allows.
-- `cli.blocks.ship()` returns the created `Deployment` model instead of a `dict`.
-- `cli.orgs.create_role()` returns the created role model instead of a `dict`.
+  `None`, as the API spec now allows. ([#37](https://github.com/quantmind/metablock-py/pull/37))
+- `cli.blocks.ship()` returns the created `Deployment` model instead of a `dict`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
+- `cli.orgs.create_role()` returns the created role model instead of a `dict`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
 - The `Server` model, and the bodies of `cli.servers.create()` and
   `cli.servers.update()`, replace `size` with `size_min`, the number of
   instances the server always runs, and `size_max`, the number it can scale up
-  to when an application does not fit on the running ones.
+  to when an application does not fit on the running ones. ([#34](https://github.com/quantmind/metablock-py/pull/34))
 
 ### New features
 
 - `cli.servers.instances()` lists the instances of a server newest first,
   including the ones the server no longer runs: the `ServerInstance` model has
   the new `terminated` timestamp, and the `launch_cause` and `terminate_cause`
-  AWS gave for launching and terminating the instance.
+  AWS gave for launching and terminating the instance. ([#35](https://github.com/quantmind/metablock-py/pull/35))
 - The `Route` and `RouteDetails` models have the new optional `upstream`, the
   URL of the service receiving the requests of the route when it is not the
   upstream of the block. Set it in the `routes` passed to
   `cli.blocks.update()` so one block serves paths answered by different
-  services.
-
+  services. ([#36](https://github.com/quantmind/metablock-py/pull/36))
 - New `metablock deploy` command: deploys a tag of an application to a server
   from a YAML manifest, creating the application when the server does not have
   it. Its `--secrets` option takes the secrets of the application from a file
-  encrypted with sops.
+  encrypted with sops. ([#33](https://github.com/quantmind/metablock-py/pull/33))
 - New managers: `cli.servers`, `cli.apps`, `cli.deployments`, `cli.peerings`,
   `cli.file_systems`, `cli.instance_types`, `cli.dashboards`, `cli.ai`,
-  `cli.accounts`, `cli.providers`, `cli.countries` and `cli.photos`.
+  `cli.accounts`, `cli.providers`, `cli.countries` and `cli.photos`. ([#31](https://github.com/quantmind/metablock-py/pull/31), [#32](https://github.com/quantmind/metablock-py/pull/32))
 - Spaces: DNS records (`records`, `create_record`, `update_record`,
-  `delete_record`), `delete_extension` and `extension_blocks`.
-- Blocks: `extensions`, `update_extension` and `delete_extension`.
+  `delete_record`), `delete_extension` and `extension_blocks`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
+- Blocks: `extensions`, `update_extension` and `delete_extension`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
 - Organizations: `members`, `upload_logo`, and invitations (`invites`,
-  `create_invite`, `delete_invite`).
+  `create_invite`, `delete_invite`). ([#32](https://github.com/quantmind/metablock-py/pull/32))
 - User: `permissions`, `sessions`, `delete_session`, and invitations
-  (`invites`, `get_invite`, `accept_invite`, `decline_invite`).
-- Organization extensions: `get` and `spaces`.
+  (`invites`, `get_invite`, `accept_invite`, `decline_invite`). ([#32](https://github.com/quantmind/metablock-py/pull/32))
+- Organization extensions: `get` and `spaces`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
 
 ### Improvements and fixes
 
 - `cli.extensions.get_list()` accepts the `name`, `search` and `limit` filters,
-  and `cli.blocks.deployments()` accepts `name` and `search`.
+  and `cli.blocks.deployments()` accepts `name` and `search`. ([#32](https://github.com/quantmind/metablock-py/pull/32))
 
 ### Documentation and assets
 
@@ -68,6 +69,8 @@ see **Breaking changes** below.
   an `AGENTS.md` in the repository, and
   its home page links to [metablock.io](https://metablock.io) and
   [docs.metablock.io](https://docs.metablock.io).
+
+[Full changelog](https://github.com/quantmind/metablock-py/compare/v2.0.1...v3.0.0)
 
 ## v2.0.1
 
