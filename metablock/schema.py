@@ -1455,14 +1455,6 @@ class RouteDetails(BaseModel):
     """
     Route ID
     """
-    created_at: AwareDatetime | None = Field(None, title="Created At")
-    """
-    When the route was created
-    """
-    updated_at: AwareDatetime | None = Field(None, title="Updated At")
-    """
-    When the route was last updated
-    """
 
 
 class ServerApp(BaseModel):
@@ -2408,7 +2400,7 @@ class Block(BaseModel):
     """
     Block ID
     """
-    service_id: str = Field(..., title="Service Id")
+    service_id: str | None = Field(None, title="Service Id")
     """
     Service ID
     """
@@ -2459,10 +2451,6 @@ class Block(BaseModel):
     upstream: str | None = Field("", title="Upstream")
     """
     Upstream URL
-    """
-    internal: dict[str, Any] | None = Field(None, title="Internal")
-    """
-    Internal data
     """
     routes: list[RouteDetails] | None = Field(None, title="Routes")
     """
@@ -2522,7 +2510,7 @@ class BlockEntry(BaseModel):
     """
     Block ID
     """
-    service_id: str = Field(..., title="Service Id")
+    service_id: str | None = Field(None, title="Service Id")
     """
     Service ID
     """

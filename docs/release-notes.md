@@ -14,8 +14,12 @@ see **Breaking changes** below.
   `cli.blocks.update(block_id, routes=[...])`.
 - `cli.user.delete()` was removed: `DELETE /user` is not in the API spec.
 - `cli.spaces.blocks()` returns `BlockEntry` models, as the spec gives for the
-  listing, rather than `Block`; the entries carry no `upstream`, `internal` or
-  `routes`, so fetch the block with `cli.blocks.get()` for those.
+  listing, rather than `Block`; the entries carry no `upstream` or `routes`,
+  so fetch the block with `cli.blocks.get()` for those.
+- The `Block` model no longer has the `internal` field, and the `RouteDetails`
+  model no longer has `created_at` and `updated_at`: the API spec dropped them.
+- `service_id` of the `Block` and `BlockEntry` models is optional and can be
+  `None`, as the API spec now allows.
 - `cli.blocks.ship()` returns the created `Deployment` model instead of a `dict`.
 - `cli.orgs.create_role()` returns the created role model instead of a `dict`.
 - The `Server` model, and the bodies of `cli.servers.create()` and
