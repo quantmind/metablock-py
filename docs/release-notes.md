@@ -1,5 +1,19 @@
 # Release notes
 
+## Unreleased
+
+### Breaking changes
+
+- Blocks no longer have an upstream: the `Block`, `BlockCreate` and
+  `BlockUpdate` models drop `upstream`, and `Block` and `BlockEntry` drop
+  `service_id`, as the API spec did. Every route now has its own upstream:
+  `upstream` of the `Route` and `RouteDetails` models is required.
+
+### Improvements and fixes
+
+- `metablock apply` sets an `upstream` given at the top of a block manifest on
+  the routes of the block which set none, so existing manifests keep working.
+
 ## v3.0.0
 
 The client now covers every operation of the API spec, with new managers for

@@ -390,13 +390,6 @@ class BlockAccess(StrEnum):
     admin = "admin"
 
 
-class Upstream(RootModel[AnyUrl]):
-    root: AnyUrl = Field(..., title="Upstream")
-    """
-    Upstream URL
-    """
-
-
 class BlockExtension(BaseModel):
     space_extension_id: str = Field(..., title="Space Extension Id")
     """
@@ -1348,13 +1341,6 @@ class RoleNamedPermissionsOrgPermission(BaseModel):
     """
 
 
-class Upstream2(RootModel[AnyUrl]):
-    root: AnyUrl = Field(..., title="Upstream")
-    """
-    URL of the service receiving the requests of the route, when it is not the upstream of the block
-    """
-
-
 class Route(BaseModel):
     name: str = Field(..., title="Name")
     """
@@ -1398,9 +1384,9 @@ class Route(BaseModel):
     """
     HTTP status code for redirecting to HTTPS
     """
-    upstream: Upstream2 | None = Field(None, title="Upstream")
+    upstream: AnyUrl = Field(..., title="Upstream")
     """
-    URL of the service receiving the requests of the route, when it is not the upstream of the block
+    URL of the service receiving the requests of the route
     """
 
 
@@ -1447,9 +1433,9 @@ class RouteDetails(BaseModel):
     """
     HTTP status code for redirecting to HTTPS
     """
-    upstream: Upstream2 | None = Field(None, title="Upstream")
+    upstream: AnyUrl = Field(..., title="Upstream")
     """
-    URL of the service receiving the requests of the route, when it is not the upstream of the block
+    URL of the service receiving the requests of the route
     """
     id: str = Field(..., title="Id")
     """
@@ -2400,10 +2386,6 @@ class Block(BaseModel):
     """
     Block ID
     """
-    service_id: str | None = Field(None, title="Service Id")
-    """
-    Service ID
-    """
     name: str = Field(..., title="Name")
     """
     Block name
@@ -2448,10 +2430,6 @@ class Block(BaseModel):
     """
     Part of the domain of the block before the domain of the space, empty when it is the name of the block
     """
-    upstream: str | None = Field("", title="Upstream")
-    """
-    Upstream URL
-    """
     routes: list[RouteDetails] | None = Field(None, title="Routes")
     """
     List of routes for the service
@@ -2466,10 +2444,6 @@ class BlockCreate(BaseModel):
     html: bool | None = Field(False, title="Html")
     """
     Is the block an HTML block?
-    """
-    upstream: Upstream | None = Field(None, title="Upstream")
-    """
-    Upstream URL
     """
     root: bool | None = Field(False, title="Root")
     """
@@ -2509,10 +2483,6 @@ class BlockEntry(BaseModel):
     id: str = Field(..., title="Id")
     """
     Block ID
-    """
-    service_id: str | None = Field(None, title="Service Id")
-    """
-    Service ID
     """
     name: str = Field(..., title="Name")
     """
@@ -2568,10 +2538,6 @@ class BlockUpdate(BaseModel):
     html: bool | None = Field(False, title="Html")
     """
     Is the block an HTML block?
-    """
-    upstream: Upstream | None = Field(None, title="Upstream")
-    """
-    Upstream URL
     """
     root: bool | None = Field(False, title="Root")
     """
