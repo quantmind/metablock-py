@@ -11035,18 +11035,6 @@
                         "title": "Id",
                         "description": "Block ID"
                     },
-                    "service_id": {
-                        "anyOf": [
-                            {
-                                "type": "string"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Service Id",
-                        "description": "Service ID"
-                    },
                     "name": {
                         "type": "string",
                         "title": "Name",
@@ -11116,12 +11104,6 @@
                         "title": "Subdomain",
                         "description": "Part of the domain of the block before the domain of the space, empty when it is the name of the block"
                     },
-                    "upstream": {
-                        "type": "string",
-                        "title": "Upstream",
-                        "description": "Upstream URL",
-                        "default": ""
-                    },
                     "routes": {
                         "items": {
                             "$ref": "#/components/schemas/RouteDetails"
@@ -11168,20 +11150,6 @@
                         "title": "Html",
                         "description": "Is the block an HTML block?",
                         "default": false
-                    },
-                    "upstream": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "minLength": 1,
-                                "format": "uri"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Upstream",
-                        "description": "Upstream URL"
                     },
                     "root": {
                         "type": "boolean",
@@ -11250,18 +11218,6 @@
                         "type": "string",
                         "title": "Id",
                         "description": "Block ID"
-                    },
-                    "service_id": {
-                        "anyOf": [
-                            {
-                                "type": "string"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Service Id",
-                        "description": "Service ID"
                     },
                     "name": {
                         "type": "string",
@@ -11398,20 +11354,6 @@
                         "title": "Html",
                         "description": "Is the block an HTML block?",
                         "default": false
-                    },
-                    "upstream": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "minLength": 1,
-                                "format": "uri"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "title": "Upstream",
-                        "description": "Upstream URL"
                     },
                     "root": {
                         "type": "boolean",
@@ -13085,23 +13027,17 @@
                         "default": 301
                     },
                     "upstream": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "minLength": 1,
-                                "format": "uri"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
+                        "type": "string",
+                        "minLength": 1,
+                        "format": "uri",
                         "title": "Upstream",
-                        "description": "URL of the service receiving the requests of the route, when it is not the upstream of the block"
+                        "description": "URL of the service receiving the requests of the route"
                     }
                 },
                 "type": "object",
                 "required": [
-                    "name"
+                    "name",
+                    "upstream"
                 ],
                 "title": "Route"
             },
@@ -13180,18 +13116,11 @@
                         "default": 301
                     },
                     "upstream": {
-                        "anyOf": [
-                            {
-                                "type": "string",
-                                "minLength": 1,
-                                "format": "uri"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
+                        "type": "string",
+                        "minLength": 1,
+                        "format": "uri",
                         "title": "Upstream",
-                        "description": "URL of the service receiving the requests of the route, when it is not the upstream of the block"
+                        "description": "URL of the service receiving the requests of the route"
                     },
                     "id": {
                         "type": "string",
@@ -13202,6 +13131,7 @@
                 "type": "object",
                 "required": [
                     "name",
+                    "upstream",
                     "id"
                 ],
                 "title": "RouteDetails"

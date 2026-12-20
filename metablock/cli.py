@@ -30,6 +30,22 @@ def manifest(file_path: Path, params: dict) -> str:
     return template.render(**params)
 
 
+def block_config(config: dict) -> dict:
+    """The body of a block from its manifest
+
+    Blocks no longer have an upstream, every route has its own: an `upstream`
+    at the top of the manifest is the upstream of the routes which set none
+    """
+    config = dict(config)
+    upstream = config.pop("upstream", None)
+    if upstream and config.get("routes"):
+        config["routes"] = [
+            route if route.get("upstream") else {**route, "upstream": upstream}
+            for route in config["routes"]
+        ]
+    return config
+
+
 @click.group()
 @click.version_option(version=__version__)
 def main() -> None:
@@ -224,7 +240,7 @@ async def _apply(
         if dry_run:
             click.echo(text)
         else:
-            blocks.append((name, yaml.safe_load(text)))
+            blocks.append((name, block_config(yaml.safe_load(text))))
     if not blocks:
         click.echo("nothing to do")
         raise click.Abort()
