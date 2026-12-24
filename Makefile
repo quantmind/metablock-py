@@ -81,6 +81,21 @@ rs-lint:		## format the rust crates and run clippy
 	@cd rust && cargo fmt --all
 	@cd rust && cargo clippy --workspace --all-targets -- -D warnings
 
+.PHONY: rs-publish
+rs-publish:		## publish the rust crates to crates.io, skipping the ones already there
+	@cd rust && ./publish.sh
+
+.PHONY: rs-release
+rs-release:		## tag the version of the rust crates (from rust/Cargo.toml) and push
+	$(eval VERSION := $(shell grep '^version' rust/Cargo.toml | head -1 | sed 's/version = "\(.*\)"/\1/'))
+	@read -p "Tagging with qm-v$(VERSION), are you sure? [Y/n] " ans; \
+	ans=$${ans:-Y}; \
+	if [ "$$ans" = "Y" ] || [ "$$ans" = "y" ]; then \
+		git tag -a qm-v$(VERSION) -m "qm-v$(VERSION)" && git push origin qm-v$(VERSION); \
+	else \
+		echo "Aborted."; \
+	fi
+
 .PHONY: rs-test
 rs-test:		## test the rust crates
 	@cd rust && cargo test --workspace

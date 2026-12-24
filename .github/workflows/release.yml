@@ -61,5 +61,6 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release edit "$TAG" --notes-file /tmp/notes.md
           else
-            gh release create "$TAG" --title "$TAG" --notes-file /tmp/notes.md
+            # the latest release is always one of qm, its install scripts download it
+            gh release create "$TAG" --latest=false --title "$TAG" --notes-file /tmp/notes.md
           fi

@@ -5,11 +5,10 @@ The Rust clients are two asynchronous crates: `metablock` for the
 [Quantmind API](https://api.quantmind.com/v1/docs). Their methods and models are
 generated from the OpenAPI spec of each API.
 
-The crates are not on crates.io yet. Add them from the repository:
+Add the one you need:
 
-```toml
-[dependencies]
-quantmind = { git = "https://github.com/quantmind/quantmind-clients" }
+```bash
+cargo add quantmind
 ```
 
 ## Create a client
