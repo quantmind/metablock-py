@@ -33,13 +33,13 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install dependencies
-        run: uv sync --all-extras --all-groups
+        run: uv sync --project python --all-extras --all-groups
       - name: Regenerate the models
-        run: make models
+        run: make py-models
       - name: Check whether the spec changed
         id: spec
         run: |
-          if git diff --quiet -- .dev/openapi.json; then
+          if git diff --quiet -- specs/metablock.json; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
@@ -57,13 +57,13 @@ jobs:
         run: |
           claude -p "$PROMPT" \
             --permission-mode default \
-            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status),Bash(make lint),Bash(make docs),Bash(make test),Bash(uv run pytest:*)"
+            --allowedTools "Read,Edit,Write,Glob,Grep,Bash(git diff:*),Bash(git status),Bash(make py-lint),Bash(make docs),Bash(make py-test),Bash(uv run --directory python pytest:*)"
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           PROMPT: |
             Bring the client in step with the API spec, following
             .github/instructions/update.instructions.md.
-            ${{ inputs.full && 'This is a full run: compare every operation of .dev/openapi.json with the managers.' || 'Work from the output of `git diff .dev/openapi.json`.' }}
+            ${{ inputs.full && 'This is a full run: compare every operation of specs/metablock.json with the managers.' || 'Work from the output of `git diff specs/metablock.json`.' }}
       # the branch is pushed with a token of the quantmind-clients-bot app: a push
       # made with the token of the run does not start the build workflow
       - name: App token
@@ -83,7 +83,7 @@ jobs:
           commit-message: Update the client from the API spec
           title: Update the client from the API spec
           body: |
-            The metablock OpenAPI spec changed. `make models` regenerated
-            `.dev/openapi.json` and `metablock/schema.py`, and an agent updated the
+            The metablock OpenAPI spec changed. `make py-models` regenerated
+            `specs/metablock.json` and `python/metablock/schema.py`, and an agent updated the
             managers, the tests and the release notes following
             `.github/instructions/update.instructions.md`.

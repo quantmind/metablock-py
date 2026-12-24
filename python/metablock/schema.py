@@ -1,6 +1,6 @@
 """Data models generated from the metablock OpenAPI spec.
 
-Do not edit this module by hand: change ./.dev/models and run `make models`.
+Do not edit this module by hand: change ./.dev/models and run `make py-models`.
 """
 
 from __future__ import annotations

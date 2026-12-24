@@ -6,7 +6,7 @@ description: How the client is brought in step with the metablock API spec - one
 
 # Updating the Client From the Spec
 
-`.dev/openapi.json` is the OpenAPI spec of the metablock API, committed in the
+`specs/metablock.json` is the OpenAPI spec of the metablock API, committed in the
 repo.
 The client covers every operation of that spec: each operation has one method
 on a manager. The `schema` workflow downloads the spec every day, and when it
@@ -18,22 +18,22 @@ code written here.
 
 ## What Changed
 
-- `make models` downloads the spec to `.dev/openapi.json` and regenerates
-  `metablock/schema.py` from it. Never edit either file by hand.
-- `git diff .dev/openapi.json` shows the operations that were added, changed
+- `make py-models` downloads the spec to `specs/metablock.json` and regenerates
+  `python/metablock/schema.py` from it. Never edit either file by hand.
+- `git diff specs/metablock.json` shows the operations that were added, changed
   or removed. Work from that diff.
 - On a full run, ignore the diff: list every operation under `paths` in
-  `.dev/openapi.json` and compare it with the managers.
+  `specs/metablock.json` and compare it with the managers.
 
 ## From an Operation to a Method
 
 - **Manager**: one manager per first segment of the path. `/servers/...` is
   `Servers` with `path = "servers"`, `/apps/...` is `Apps` with
   `path = "apps"`. Managers of related resources share a module, as `Spaces`
-  and `Blocks` share `metablock/spaces.py`.
+  and `Blocks` share `python/metablock/spaces.py`.
 - **New manager**: a `@dataclass` subclassing `Manager`, with a one line
-  docstring, exposed as a property of `Metablock` in `metablock/client.py` and
-  added to the layout table of `code.instructions.md` and to `readme.md`.
+  docstring, exposed as a property of `Metablock` in `python/metablock/client.py` and
+  added to the layout table of `code.instructions.md` and to `python/readme.md`.
   It also gets a `::: metablock.<module>.<Manager>` line in the page of its
   module under `docs/reference/`. A new module gets a new page there, listed
   under `Reference` in the `nav` of `mkdocs.yml`.
@@ -64,7 +64,7 @@ code written here.
   Return a `dict` only when the spec gives no schema.
 - **Docstring**: one line taken from the summary of the operation.
 
-Do not add re-exports to `metablock/__init__.py`, and do not add a runtime
+Do not add re-exports to `python/metablock/__init__.py`, and do not add a runtime
 dependency.
 
 ## Changed and Removed Operations
@@ -73,7 +73,7 @@ dependency.
 - A removed operation removes its method, and a manager left with no method is
   removed with its property on `Metablock`.
 - Never rename or remove a method whose operation is still in the spec.
-- `metablock/cli.py` is written by hand. Change it only when a method it calls
+- `python/metablock/cli.py` is written by hand. Change it only when a method it calls
   changed, and only to keep it working.
 
 ## Tests
@@ -81,7 +81,7 @@ dependency.
 The tests call the live API with the token of the CI.
 
 - Write one test for each new or changed `GET` operation, in the test module
-  of its manager, in the style of `tests/test_spaces.py`.
+  of its manager, in the style of `python/tests/test_spaces.py`.
 - A test only reads. Find the object to read by listing first, as
   `test_get_space` does, and accept an empty list.
 - Never write a test that creates, updates or deletes anything. An operation
@@ -96,12 +96,12 @@ Add an entry to the `## Unreleased` section at the top of
 `docs/release-notes.md`, creating the section when it is missing, under the
 subsections that [release.instructions.md](./release.instructions.md) lists. A
 removed method or a changed signature goes under `### Breaking changes`. Do
-not change `version` in `pyproject.toml`.
+not change `version` in `python/pyproject.toml`.
 
 ## Before Finishing
 
-- `make lint` passes.
+- `make py-lint` passes.
 - `make docs` passes.
-- `make test` passes. A failure of a test that was passing before is fixed in
+- `make py-test` passes. A failure of a test that was passing before is fixed in
   the client, never by changing the test.
 - Do not commit, push or open a pull request: the workflow does that.

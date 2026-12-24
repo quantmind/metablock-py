@@ -5,7 +5,7 @@ on:
     branches-ignore:
       - deploy
     tags-ignore:
-      - v*
+      - "*-v*"
 
 jobs:
   build:
@@ -29,17 +29,17 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install dependencies
-        run: uv sync --all-extras --all-groups
+        run: uv sync --project python --all-extras --all-groups
       - name: run lint
-        run: make test-lint
+        run: make py-test-lint
       - name: build docs
         if: matrix.python-version == '3.14'
         run: make docs
       - name: run tests
-        run: make test
+        run: make py-test
       - name: upload coverage
         if: matrix.python-version == '3.14'
         uses: codecov/codecov-action@v4
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
-          files: ./build/coverage.xml
+          files: ./python/build/coverage.xml

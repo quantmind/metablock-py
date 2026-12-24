@@ -1,8 +1,8 @@
 site_name: metablock
 site_description: Python client and command line for the Metablock API
 site_url: https://py.metablock.io/
-repo_url: https://github.com/quantmind/metablock-py
-repo_name: quantmind/metablock-py
+repo_url: https://github.com/quantmind/quantmind-clients
+repo_name: quantmind/quantmind-clients
 
 theme:
   name: material
@@ -89,6 +89,7 @@ plugins:
   - mkdocstrings:
       handlers:
         python:
+          paths: [python]
           options:
             extensions:
               - griffe_typingdoc

@@ -1,6 +1,6 @@
 ---
 name: metablock-py code instructions
-applyTo: "**"
+applyTo: "python/**"
 description: Development guidance for the metablock python client - tooling, generated models, manager architecture, tests and conventions.
 ---
 
@@ -12,23 +12,23 @@ published to PyPI as `metablock`.
 ## Tooling
 
 This project uses **uv** for dependency management and packaging (hatchling build
-backend). There is no `poetry.lock` and no `requirements.txt` — `uv.lock` is the
+backend). There is no `poetry.lock` and no `requirements.txt` — `python/uv.lock` is the
 single source of truth and is committed.
 
 ```bash
-make install      # ./.dev/install -> uv sync --all-extras --all-groups
-make lint         # black + ruff + mypy, with fixes applied
-make test-lint    # same, check mode only (what CI runs)
-make test         # pytest with coverage
-make models       # regenerate metablock/schema.py from the OpenAPI spec
-make upgrade      # uv lock --upgrade
-make outdated     # uv tree --outdated
-make publish      # uv build && uv publish
+make py-install      # uv sync --all-extras --all-groups
+make py-lint         # black + ruff + mypy, with fixes applied
+make py-test-lint    # same, check mode only (what CI runs)
+make py-test         # pytest with coverage
+make py-models       # regenerate python/metablock/schema.py from the OpenAPI spec
+make py-upgrade      # uv lock --upgrade
+make py-outdated     # uv tree --outdated
+make py-publish      # uv build && uv publish
 ```
 
 Run one-off commands through the environment with `uv run`, e.g.
-`uv run pytest tests/test_spaces.py -x`. Never `pip install` into `.venv`
-directly; add the dependency to `pyproject.toml` and re-sync.
+`uv run --directory python pytest tests/test_spaces.py -x`. Never `pip install`
+into `python/.venv` directly; add the dependency to `python/pyproject.toml` and re-sync.
 
 Dependencies are split three ways:
 
@@ -40,21 +40,21 @@ Dependencies are split three ways:
 
 | Path | Purpose |
 |---|---|
-| `metablock/schema.py` | **generated** pydantic models — do not edit, see below |
-| `metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
-| `metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
-| `metablock/identity.py` | the sign in with the identity of a GitHub Actions job |
-| `metablock/spaces.py` | `Spaces` and `Blocks` managers |
-| `metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
-| `metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
-| `metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) |
-| `metablock/servers.py` | `Servers`, `Apps`, `Deployments`, `Peerings`, `FileSystems` and `InstanceTypes` managers |
-| `metablock/dashboards.py` | `Dashboards` manager |
-| `metablock/ai.py` | `Ai` manager (`/ai` models, tools and agents) |
-| `metablock/accounts.py` | `Accounts` and `Providers` managers |
-| `metablock/reference.py` | `Countries` and `Photos` managers |
-| `metablock/utils.py` | `compact_dict`, `filter_as_tuple`, `temp_zipfile` helpers |
-| `metablock/cli.py` | `metablock` console script (click), gated behind the `cli` extra |
+| `python/metablock/schema.py` | **generated** pydantic models — do not edit, see below |
+| `python/metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
+| `python/metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
+| `python/metablock/identity.py` | the sign in with the identity of a GitHub Actions job |
+| `python/metablock/spaces.py` | `Spaces` and `Blocks` managers |
+| `python/metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
+| `python/metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
+| `python/metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) |
+| `python/metablock/servers.py` | `Servers`, `Apps`, `Deployments`, `Peerings`, `FileSystems` and `InstanceTypes` managers |
+| `python/metablock/dashboards.py` | `Dashboards` manager |
+| `python/metablock/ai.py` | `Ai` manager (`/ai` models, tools and agents) |
+| `python/metablock/accounts.py` | `Accounts` and `Providers` managers |
+| `python/metablock/reference.py` | `Countries` and `Photos` managers |
+| `python/metablock/utils.py` | `compact_dict`, `filter_as_tuple`, `temp_zipfile` helpers |
+| `python/metablock/cli.py` | `metablock` console script (click), gated behind the `cli` extra |
 
 ## HTTP client
 
@@ -67,12 +67,12 @@ with httpx, so the migration was import-only.
 
 ## Generated models
 
-`metablock/schema.py` is generated from the API's OpenAPI spec by `.dev/models`
-(`make models`), which first downloads the spec to the committed
-`.dev/openapi.json`.
+`python/metablock/schema.py` is generated from the API's OpenAPI spec by `python/.dev/models`
+(`make py-models`), which first downloads the spec to the committed
+`specs/metablock.json`.
 **Never edit either by hand** — change the script and regenerate.
 
-The `schema` workflow runs `make models` every day. When the spec changed, an
+The `schema` workflow runs `make py-models` every day. When the spec changed, an
 agent updates the managers, the tests and the release notes following
 [update.instructions.md](./update.instructions.md), and the workflow opens a
 pull request. Run it by hand from the Actions tab, with `full` set to compare
@@ -95,7 +95,7 @@ The models are plain data and carry no client reference. All behaviour lives in
 manager dataclasses which subclass `Manager` (`cli` field, `path` ClassVar) and
 compose their URL as `{cli.url}/{path}`.
 
-`metablock/__init__.py` exports only `Metablock` and the two error types. Models
+`python/metablock/__init__.py` exports only `Metablock` and the two error types. Models
 are imported from `metablock.schema`, managers from their own modules — do not
 add re-exports to the package root.
 
@@ -129,18 +129,18 @@ org header.
 
 ## Tests
 
-`tests/` runs against the **live** metablock API. The only mocked responses are
-those of the sign in with a GitHub Actions identity, in `tests/test_identity.py`.
+`python/tests/` runs against the **live** metablock API. The only mocked responses are
+those of the sign in with a GitHub Actions identity, in `python/tests/test_identity.py`.
 A valid `METABLOCK_API_TOKEN` is required on a local machine; in GitHub Actions
-the jobs sign in with their identity, so no token is stored. The root
-`conftest.py` calls `dotenv.load_dotenv()`, so a local `.env` (gitignored)
+the jobs sign in with their identity, so no token is stored. The
+`python/conftest.py` calls `dotenv.load_dotenv()`, so a local `.env` (gitignored)
 supplies the token. Tests are
 `asyncio_mode = "auto"`, so async test functions need no decorator, and the `cli`
 fixture is module-scoped.
 
 Because tests are live, a failure may reflect API state rather than a code bug —
 check the response before assuming the client is wrong. Fixtures in
-`tests/conftest.py` reference real objects (the `quantmind` org, its
+`python/tests/conftest.py` reference real objects (the `quantmind` org, its
 `quantmind-client-tests` space, and the `clients-test` html block of the space,
 which the ship test needs and is skipped without).
 The `cli` fixture resolves that org and sets `client.org_id`, so tests send the
@@ -156,13 +156,13 @@ required organization header. The CLI tests are sync (click's `CliRunner` calls
   and `tests` (relaxed to untyped-ok for `tests.*`)
 - line length 88, black formatting, ruff with `A,E,W,F,I,B,N`
 - ruff's `I` rule handles import sorting; do not add a separate isort pass
-- `pyproject.toml` and `taplo.toml` are formatted by taplo, which reorders the
+- `python/pyproject.toml` and `python/taplo.toml` are formatted by taplo, which reorders the
   `dependency-groups.dev` and `project.optional-dependencies.cli` arrays
 
 ## Release
 
-Releases are driven by `v*` tags and `make release` — see
+Releases are driven by `metablock-py-v*` tags and `make py-release` — see
 [release.instructions.md](./release.instructions.md). `version` in
-`pyproject.toml` is the single source of truth: `__version__` reads it back at
+`python/pyproject.toml` is the single source of truth: `__version__` reads it back at
 runtime with `importlib.metadata.version("metablock")`, so there is nothing else
 to bump.
