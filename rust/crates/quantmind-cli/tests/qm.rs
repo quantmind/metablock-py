@@ -283,3 +283,17 @@ async fn an_expired_login_is_not_used() {
     let requests = server.received_requests().await.unwrap();
     assert!(!requests[0].headers.contains_key("x-quantmind-api-key"));
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn shows_the_help_without_a_command() {
+    let server = MockServer::start().await;
+    for (args, usage) in [(&[][..], "Usage: qm "), (&["orgs"], "Usage: qm orgs ")] {
+        // with settings in the environment, and without
+        let mut bare = Command::new(env!("CARGO_BIN_EXE_qm"));
+        bare.args(args).env_clear();
+        for output in [qm(&server, args).await, output(bare).await] {
+            assert!(output.status.success());
+            assert!(text(&output.stdout).contains(usage));
+        }
+    }
+}

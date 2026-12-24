@@ -22,7 +22,6 @@ pub fn app() -> Command {
         .version(env!("CARGO_PKG_VERSION"))
         .about("Command line for the Quantmind API")
         .subcommand_required(true)
-        .arg_required_else_help(true)
         .arg(global("api-token", "QUANTMIND_API_TOKEN", "API token").hide_env_values(true))
         .arg(global(
             "org-id",
@@ -36,7 +35,6 @@ pub fn app() -> Command {
             Command::new(group[0].group)
                 .about(format!("Commands of {}", group[0].group.replace('-', " ")))
                 .subcommand_required(true)
-                .arg_required_else_help(true)
                 .subcommands(group.iter().map(command)),
         );
     }
