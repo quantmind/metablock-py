@@ -31,7 +31,7 @@ only supported path.
 
 Note that the test suite runs against the **live** metablock API, so a release
 signs in with the identity of the `ci` environment, which an app of the
-`metablock` organization must have, and will fail if the API is down or
+`quantmind` organization must have, and will fail if the API is down or
 has drifted from the client.
 
 ## Release-notes conventions

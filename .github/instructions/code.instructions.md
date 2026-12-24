@@ -140,7 +140,8 @@ fixture is module-scoped.
 
 Because tests are live, a failure may reflect API state rather than a code bug —
 check the response before assuming the client is wrong. Fixtures in
-`tests/conftest.py` reference real objects (the `metablock` org, a fixed block id).
+`tests/conftest.py` reference real objects (the `quantmind` org and space, and the
+`clients-test` html block, which the ship test needs and is skipped without).
 The `cli` fixture resolves that org and sets `client.org_id`, so tests send the
 required organization header. The CLI tests are sync (click's `CliRunner` calls
 `asyncio.run` itself, so they cannot be async) and take the id from the separate

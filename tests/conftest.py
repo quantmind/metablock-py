@@ -5,12 +5,18 @@ import pytest
 from metablock import Metablock
 from metablock.schema import Org
 
+# the organization and the space the tests act within
+ORG = "quantmind"
+SPACE = "quantmind"
+# html block the ship test deploys to, never one serving real pages
+SHIP_BLOCK = "clients-test"
+
 
 @pytest.fixture(scope="module")
 async def cli():
     async with Metablock() as client:
         # most endpoints now require the organization the request acts within
-        org = await client.orgs.get("metablock")
+        org = await client.orgs.get(ORG)
         client.org_id = org.id
         yield client
 
@@ -23,7 +29,7 @@ def invalid_headers(cli):
 
 @pytest.fixture(scope="module")
 async def org(cli: Metablock) -> Org:
-    return await cli.orgs.get("metablock")
+    return await cli.orgs.get(ORG)
 
 
 @pytest.fixture(scope="module")
@@ -32,12 +38,26 @@ def org_id() -> str:
 
     async def get_org_id() -> str:
         async with Metablock() as client:
-            org = await client.orgs.get("metablock")
+            org = await client.orgs.get(ORG)
             return org.id
 
     return asyncio.run(get_org_id())
 
 
+@pytest.fixture(scope="module")
+def space() -> str:
+    return SPACE
+
+
 @pytest.fixture
-def ship_block_id():
-    return "d90de3e3435d4c93b1d1c3a3c6888075"
+def ship_block_id(org_id: str) -> str:
+    """Id of the html block to ship to, the test is skipped without it"""
+
+    async def get_block_id() -> str | None:
+        async with Metablock(org_id=org_id) as client:
+            blocks = await client.spaces.blocks(SPACE, name=SHIP_BLOCK)
+            return next((b.id for b in blocks if b.name == SHIP_BLOCK), None)
+
+    if block_id := asyncio.run(get_block_id()):
+        return block_id
+    pytest.skip(f"space {SPACE} has no {SHIP_BLOCK} block")
