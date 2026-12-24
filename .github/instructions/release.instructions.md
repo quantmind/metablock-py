@@ -30,7 +30,8 @@ Do not publish to PyPI manually, and do not revive the old
 only supported path.
 
 Note that the test suite runs against the **live** metablock API, so a release
-needs a valid `METABLOCK_API_TOKEN` secret and will fail if the API is down or
+signs in with the identity of the `ci` environment, which an app of the
+`quantmind` organization must have, and will fail if the API is down or
 has drifted from the client.
 
 ## Release-notes conventions

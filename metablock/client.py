@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import sys
@@ -14,6 +15,7 @@ from .ai import Ai
 from .components import Callback, MetablockResponseError
 from .dashboards import Dashboards
 from .extensions import Extensions, OrgExtensions
+from .identity import github_session, has_github_identity
 from .orgs import Orgs
 from .reference import Countries, Photos
 from .servers import Apps, Deployments, FileSystems, InstanceTypes, Peerings, Servers
@@ -31,6 +33,10 @@ class Metablock:
 
     Entry point to the API. Resource managers hang off the client and return the
     plain data models in `metablock.schema`.
+
+    Without an `auth_key`, in a GitHub Actions job with the `id-token: write`
+    permission, the client signs in with the identity of the job on its first
+    request.
     """
 
     url: str = field(
@@ -44,7 +50,12 @@ class Metablock:
     org_id_name: str = "x-metablock-org-id"
     session: AsyncClient | None = None
     user_agent: str = DEFAULT_USER_AGENT
+    session_cookie_name: str = "metablock-jwt"
     session_owner: bool = field(init=False, default=False)
+    session_jwt: str = field(init=False, default="", repr=False)
+    sign_in_lock: asyncio.Lock = field(
+        init=False, default_factory=asyncio.Lock, repr=False
+    )
 
     def __post_init__(self) -> None:
         self.session_owner = self.session is None
@@ -121,6 +132,23 @@ class Metablock:
     def photos(self) -> Photos:
         return Photos(self)
 
+    def get_session(self) -> AsyncClient:
+        """The HTTP session, created when the client has none"""
+        if not self.session:
+            self.session = AsyncClient()
+        return self.session
+
+    async def sign_in(self) -> None:
+        """Sign in with the identity of the GitHub Actions job, if there is one
+
+        It does nothing with an `auth_key`, or once signed in.
+        """
+        if self.auth_key or not has_github_identity():
+            return
+        async with self.sign_in_lock:
+            if not self.session_jwt:
+                self.session_jwt = await github_session(self)
+
     async def close(self) -> None:
         if self.session and self.session_owner:
             await self.session.aclose()
@@ -171,12 +199,12 @@ class Metablock:
         **kw: Any,
     ) -> Any:
         """Make a request to the API with the given method, url, headers and body."""
-        if not self.session:
-            self.session = AsyncClient()
+        session = self.get_session()
+        await self.sign_in()
         method = method or "GET"
         headers_ = self.get_default_headers()
         headers_.update(headers or ())
-        response = await self.session.request(method, url, headers=headers_, **kw)
+        response = await session.request(method, url, headers=headers_, **kw)
         if callback is True:
             return response
         elif callback:
@@ -204,6 +232,8 @@ class Metablock:
         }
         if self.auth_key:
             headers[self.auth_key_name] = self.auth_key
+        elif self.session_jwt:
+            headers["cookie"] = f"{self.session_cookie_name}={self.session_jwt}"
         if self.org_id:
             headers[self.org_id_name] = self.org_id
         return headers

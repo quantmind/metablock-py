@@ -8,7 +8,7 @@ pytestmark = pytest.mark.asyncio(loop_scope="module")
 
 async def test_get_org(cli: Metablock, org: Org) -> None:
     assert org.id
-    assert org.short_name == "metablock"
+    assert org.short_name == "quantmind"
 
 
 async def test_org_roles(cli: Metablock, org: Org) -> None:
