@@ -16,7 +16,7 @@ on:
     paths:
       - .github/workflows/qm-release.yml
       - rust/crates/quantmind-cli/src/update.rs
-      - rust/crates/quantmind-cli/tests/update.rs
+      - rust/crates/quantmind-cli/tests/**
       - rust/install.ps1
       - rust/install.sh
 
@@ -94,7 +94,7 @@ jobs:
           cp "target/$TARGET/release/qm$SUFFIX" "../dist/qm-$TARGET$SUFFIX"
       - name: Test
         working-directory: rust
-        run: cargo test --release --locked --package quantmind-cli --target "$TARGET"
+        run: cargo test --release --locked --no-fail-fast --package quantmind-cli --target "$TARGET"
       - name: Install it with the script
         # the script installs the program of the machine, so not the one for Intel macs
         if: matrix.target != 'x86_64-apple-darwin'
