@@ -7,8 +7,8 @@ from metablock.schema import Org
 
 # the organization and the space the tests act within
 ORG = "quantmind"
-SPACE = "quantmind"
-# html block the ship test deploys to, never one serving real pages
+SPACE = "quantmind-client-tests"
+# html block the ship test deploys to
 SHIP_BLOCK = "clients-test"
 
 

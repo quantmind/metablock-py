@@ -1,6 +1,6 @@
 import pytest
 
-from metablock import Metablock
+from metablock import Metablock, MetablockResponseError
 from metablock.schema import BlockEntry as Block
 
 pytestmark = pytest.mark.asyncio(loop_scope="module")
@@ -30,7 +30,12 @@ async def test_block_deployments(cli: Metablock, block: Block) -> None:
 
 async def test_block_certificate(cli: Metablock, block: Block) -> None:
     """The API returns `created` without a timezone, unlike issued_on/expires_on"""
-    certificate = await cli.blocks.certificate(block.id)
+    try:
+        certificate = await cli.blocks.certificate(block.id)
+    except MetablockResponseError as exc:
+        if exc.status == 404:
+            pytest.skip("block has no certificate")
+        raise
     assert certificate.cert
     assert certificate.issued_on
     assert certificate.created
