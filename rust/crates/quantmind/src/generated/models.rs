@@ -5,8 +5,7 @@ use chrono::{DateTime, Utc};
 pub use metablock::models::{
     AccountCreate, AccountStatus, AccountUpdate, ApiKey, ApiKeyUpdate, ApiToken, ApiTokenCreate,
     Country, CreateOrg, CreateOrgInvite, GetCountriesQuery, GetOrgInvitesQuery, GetProvidersQuery,
-    InviteStatus, Org, OrgInvite, Provider, ProviderKind, Session, UpdateOrg, User,
-    UserProfileUpdate,
+    InviteStatus, OrgInvite, Provider, ProviderKind, Session, User, UserProfileUpdate,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Map;
@@ -739,6 +738,59 @@ pub struct JWT {
     pub user: User,
 }
 
+/// A command line login the user approves
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginApproval {
+    /// SHA-256 hash of the code verifier, encoded in base64url without padding
+    pub code_challenge: String,
+    /// List of tags given to the token the login creates
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+}
+
+impl LoginApproval {
+    /// Create it from the required fields
+    pub fn new(code_challenge: impl Into<String>) -> Self {
+        Self {
+            code_challenge: code_challenge.into(),
+            tags: None,
+        }
+    }
+
+    /// List of tags given to the token the login creates
+    pub fn tags(mut self, tags: Vec<String>) -> Self {
+        self.tags = Some(tags);
+        self
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginCode {
+    /// Code to exchange for an API token, valid once
+    pub code: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginCodeExchange {
+    /// Code to exchange for an API token, valid once
+    pub code: String,
+    /// Random secret whose hash was sent when the login was approved
+    pub code_verifier: String,
+}
+
+impl LoginCodeExchange {
+    /// Create it from the required fields
+    pub fn new(code: impl Into<String>, code_verifier: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            code_verifier: code_verifier.into(),
+        }
+    }
+}
+
 /// Class representing a Nelson-Siegel yield curve
 ///
 /// The Nelson-Siegel model is a popular parametric model for fitting
@@ -989,6 +1041,58 @@ fn default_option_input_open_interest() -> f64 {
 
 fn default_option_input_volume() -> f64 {
     0.0
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct Org {
+    /// Email address of the organization
+    pub email: String,
+    /// Org unique short name - must be a slug
+    pub short_name: String,
+    /// Full name of the organization
+    #[serde(default)]
+    pub full_name: String,
+    /// Registered name of the organization
+    #[serde(default)]
+    pub registered_name: String,
+    /// Registration number of the organization
+    #[serde(default)]
+    pub registration_number: String,
+    #[serde(default = "default_org_status")]
+    pub status: AccountStatus,
+    /// Country of the organization as an ISO 3166-1 alpha-2 code
+    #[serde(default)]
+    pub country: String,
+    /// Address of the organization
+    #[serde(default)]
+    pub address: String,
+    /// Website of the organization
+    #[serde(default)]
+    pub website: String,
+    pub id: String,
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "metablock::serde_util::datetime::option"
+    )]
+    pub created: Option<DateTime<Utc>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub additional_info: Option<Map<String, Value>>,
+    /// Id of the asset holding the organization logo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo_id: Option<i64>,
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    #[serde(default = "default_org_login_days")]
+    pub login_days: i64,
+}
+
+fn default_org_status() -> AccountStatus {
+    AccountStatus::from("active")
+}
+
+fn default_org_login_days() -> i64 {
+    14
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1817,6 +1921,104 @@ impl From<&str> for TickerProvider {
 impl std::fmt::Display for TickerProvider {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
+    }
+}
+
+/// Fields of an organization which can be changed after creation
+///
+/// The short name is left out on purpose: it is the slug organizations are
+/// addressed by. The status is a account lifecycle field, managed by the admin
+/// API rather than by the members of the organization.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct UpdateOrg {
+    /// Email address of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub email: Option<String>,
+    /// Full name of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full_name: Option<String>,
+    /// Registered name of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registered_name: Option<String>,
+    /// Registration number of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub registration_number: Option<String>,
+    /// Country of the organization as an ISO 3166-1 alpha-2 code
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub country: Option<String>,
+    /// Address of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub address: Option<String>,
+    /// Website of the organization
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub website: Option<String>,
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login_days: Option<i64>,
+}
+
+impl UpdateOrg {
+    /// Create it from the required fields
+    pub fn new() -> Self {
+        Self {
+            email: None,
+            full_name: None,
+            registered_name: None,
+            registration_number: None,
+            country: None,
+            address: None,
+            website: None,
+            login_days: None,
+        }
+    }
+
+    /// Email address of the organization
+    pub fn email(mut self, email: impl Into<String>) -> Self {
+        self.email = Some(email.into());
+        self
+    }
+
+    /// Full name of the organization
+    pub fn full_name(mut self, full_name: impl Into<String>) -> Self {
+        self.full_name = Some(full_name.into());
+        self
+    }
+
+    /// Registered name of the organization
+    pub fn registered_name(mut self, registered_name: impl Into<String>) -> Self {
+        self.registered_name = Some(registered_name.into());
+        self
+    }
+
+    /// Registration number of the organization
+    pub fn registration_number(mut self, registration_number: impl Into<String>) -> Self {
+        self.registration_number = Some(registration_number.into());
+        self
+    }
+
+    /// Country of the organization as an ISO 3166-1 alpha-2 code
+    pub fn country(mut self, country: impl Into<String>) -> Self {
+        self.country = Some(country.into());
+        self
+    }
+
+    /// Address of the organization
+    pub fn address(mut self, address: impl Into<String>) -> Self {
+        self.address = Some(address.into());
+        self
+    }
+
+    /// Website of the organization
+    pub fn website(mut self, website: impl Into<String>) -> Self {
+        self.website = Some(website.into());
+        self
+    }
+
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    pub fn login_days(mut self, login_days: i64) -> Self {
+        self.login_days = Some(login_days);
+        self
     }
 }
 

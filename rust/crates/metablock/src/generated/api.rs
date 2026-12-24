@@ -289,6 +289,19 @@ impl Metablock {
         response.json()
     }
 
+    /// Create a new organization
+    ///
+    /// Create a new Organization
+    ///
+    /// `POST /orgs`
+    pub async fn create_org(&self, body: &CreateOrg) -> Result<Org> {
+        let response = self
+            .client
+            .request(Method::POST, "/orgs", &[], Body::json(body)?)
+            .await?;
+        response.json()
+    }
+
     /// Create an organization role
     ///
     /// Create a new role for an Organization
@@ -909,6 +922,24 @@ impl Metablock {
             .request(Method::GET, "/ai/models", &query.pairs(), Body::Empty)
             .await?;
         response.page()
+    }
+
+    /// Get an organization
+    ///
+    /// Retrieve an Organization by name or id
+    ///
+    /// `GET /orgs/{org_id_or_name}`
+    pub async fn get_org(&self, org_id_or_name: impl Display) -> Result<Org> {
+        let response = self
+            .client
+            .request(
+                Method::GET,
+                &format!("/orgs/{}", segment(org_id_or_name)),
+                &[],
+                Body::Empty,
+            )
+            .await?;
+        response.json()
     }
 
     /// Get an agent
@@ -1786,6 +1817,24 @@ impl Metablock {
         response.json()
     }
 
+    /// Update an organization
+    ///
+    /// Update the details of an Organization. The short name cannot be changed, organizations are referenced by name, and the status is managed by the admin API.
+    ///
+    /// `PATCH /orgs/{org_id_or_name}`
+    pub async fn update_org(&self, org_id_or_name: impl Display, body: &UpdateOrg) -> Result<Org> {
+        let response = self
+            .client
+            .request(
+                Method::PATCH,
+                &format!("/orgs/{}", segment(org_id_or_name)),
+                &[],
+                Body::json(body)?,
+            )
+            .await?;
+        response.json()
+    }
+
     /// Update an organization role
     ///
     /// Update the description and the permissions of a role. The role name cannot be changed.
@@ -1892,6 +1941,26 @@ impl Metablock {
                 ),
                 &[],
                 Body::json(body)?,
+            )
+            .await?;
+        response.json()
+    }
+
+    /// Upload the organization logo
+    ///
+    /// Upload the image the Organization is displayed by. The image replaces the current logo and is served from the assets host at /u/<logo_id>. It can be at most 1024KB, in one of image/jpeg, image/png, image/svg+xml, image/webp.
+    ///
+    /// `POST /orgs/{org_id_or_name}/logo`
+    pub async fn upload_org_logo(&self, org_id_or_name: impl Display, file: Upload) -> Result<Org> {
+        let mut form = Form::new();
+        form = form.part("file", file.part()?);
+        let response = self
+            .client
+            .request(
+                Method::POST,
+                &format!("/orgs/{}/logo", segment(org_id_or_name)),
+                &[],
+                Body::Form(form),
             )
             .await?;
         response.json()

@@ -3,12 +3,10 @@
 use crate::Common;
 use crate::Page;
 use crate::Result;
-use crate::Upload;
 use crate::client::Body;
 use crate::client::segment;
 use crate::models::*;
 use reqwest::Method;
-use reqwest::multipart::Form;
 use std::fmt::Display;
 
 impl Common {
@@ -26,19 +24,6 @@ impl Common {
                 &[],
                 Body::Empty,
             )
-            .await?;
-        response.json()
-    }
-
-    /// Create a new organization
-    ///
-    /// Create a new Organization
-    ///
-    /// `POST /orgs`
-    pub async fn create_org(&self, body: &CreateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(Method::POST, "/orgs", &[], Body::json(body)?)
             .await?;
         response.json()
     }
@@ -267,24 +252,6 @@ impl Common {
         response.json()
     }
 
-    /// Get an organization
-    ///
-    /// Retrieve an Organization by name or id
-    ///
-    /// `GET /orgs/{org_id_or_name}`
-    pub async fn get_org(&self, org_id_or_name: impl Display) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Retrieve organization invitations
     ///
     /// Retrieve the invitations of an Organization. An invitation is the pending offer of a set of roles to an email address; it becomes a membership when the invitee accepts it. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.
@@ -435,44 +402,6 @@ impl Common {
         let response = self
             .client
             .request(Method::PATCH, "/user", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Update an organization
-    ///
-    /// Update the details of an Organization. The short name cannot be changed, organizations are referenced by name, and the status is managed by the admin API.
-    ///
-    /// `PATCH /orgs/{org_id_or_name}`
-    pub async fn update_org(&self, org_id_or_name: impl Display, body: &UpdateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::PATCH,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Upload the organization logo
-    ///
-    /// Upload the image the Organization is displayed by. The image replaces the current logo and is served from the assets host at /u/<logo_id>. It can be at most 1024KB, in one of image/jpeg, image/png, image/svg+xml, image/webp.
-    ///
-    /// `POST /orgs/{org_id_or_name}/logo`
-    pub async fn upload_org_logo(&self, org_id_or_name: impl Display, file: Upload) -> Result<Org> {
-        let mut form = Form::new();
-        form = form.part("file", file.part()?);
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!("/orgs/{}/logo", segment(org_id_or_name)),
-                &[],
-                Body::Form(form),
-            )
             .await?;
         response.json()
     }

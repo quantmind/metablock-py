@@ -13,11 +13,19 @@ name = "qm"
 path = "src/main.rs"
 
 [dependencies]
+base64.workspace = true
+chrono.workspace = true
 clap.workspace = true
+getrandom.workspace = true
+gethostname.workspace = true
 quantmind.workspace = true
 reqwest.workspace = true
+serde.workspace = true
 serde_json = { workspace = true, features = ["preserve_order"] }
-tokio.workspace = true
+sha2.workspace = true
+tokio = { workspace = true, features = ["io-util", "net"] }
+webbrowser.workspace = true
 
 [dev-dependencies]
+tempfile.workspace = true
 wiremock.workspace = true

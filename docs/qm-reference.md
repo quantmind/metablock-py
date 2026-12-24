@@ -326,6 +326,19 @@ qm orgs exchange-identity-token [OPTIONS]
 |---|---|
 | **`--token`** | Token an identity provider issued to the workload, for the audience of the API |
 
+### exchange-login-code
+
+Exchange a login code for an API token.
+
+```
+qm orgs exchange-login-code [OPTIONS]
+```
+
+| Option | Description |
+|---|---|
+| **`--code`** | Code to exchange for an API token, valid once |
+| **`--code-verifier`** | Random secret whose hash was sent when the login was approved |
+
 ### get-org
 
 Get an organization.
@@ -470,6 +483,7 @@ qm orgs update-org <ORG_ID_OR_NAME> [OPTIONS]
 | `--country` | Country of the organization as an ISO 3166-1 alpha-2 code |
 | `--address` | Address of the organization |
 | `--website` | Website of the organization |
+| `--login-days` | Days a command line login of a member lasts. The shortest among the organizations of the member applies |
 
 ### update-org-role
 
@@ -695,6 +709,19 @@ qm user accept-user-invite <TOKEN>
 | Option | Description |
 |---|---|
 | `TOKEN` | Invite token, from the invitation email |
+
+### approve-user-login
+
+Approve a command line login.
+
+```
+qm user approve-user-login [OPTIONS]
+```
+
+| Option | Description |
+|---|---|
+| **`--code-challenge`** | SHA-256 hash of the code verifier, encoded in base64url without padding |
+| `--tags` | List of tags given to the token the login creates |
 
 ### create-user-token
 
