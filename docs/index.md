@@ -18,6 +18,9 @@ This guide covers installing the client and using it from Python and the
 command line. For the platform itself, including how spaces, blocks and servers
 fit together, see the [Metablock documentation](https://docs.metablock.io).
 
+There are also [Rust clients](rust.md) for the Metablock and Quantmind APIs, and
+[`qm`](qm.md), a command line for the Quantmind API.
+
 ## Installation
 
 ```bash

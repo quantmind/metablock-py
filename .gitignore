@@ -28,3 +28,6 @@ dmypy.json
 
 # dev
 agile.py
+
+# rust
+target

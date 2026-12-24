@@ -63,3 +63,29 @@ py-test-lint:		## run the python linters in check mode
 .PHONY: py-upgrade
 py-upgrade:		## upgrade the locked python dependencies
 	@cd python && uv lock --upgrade
+
+.PHONY: rs-docs
+rs-docs:		## build the reference of the rust crates
+	@cd rust && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps
+
+.PHONY: rs-generate
+rs-generate:		## generate the rust clients and the qm commands from the specs
+	@python3 codegen/rust.py
+
+.PHONY: rs-lint
+rs-lint:		## format the rust crates and run clippy
+	@cd rust && cargo fmt --all
+	@cd rust && cargo clippy --workspace --all-targets -- -D warnings
+
+.PHONY: rs-test
+rs-test:		## test the rust crates
+	@cd rust && cargo test --workspace
+
+.PHONY: rs-test-lint
+rs-test-lint:		## check the format of the rust crates and run clippy
+	@cd rust && cargo fmt --all --check
+	@cd rust && cargo clippy --workspace --all-targets -- -D warnings
+
+.PHONY: specs
+specs:			## download specs/quantmind.json, py-models downloads specs/metablock.json
+	@curl -fsSL https://api.quantmind.com/v1/openapi.json | python3 -m json.tool --no-ensure-ascii - specs/quantmind.json
