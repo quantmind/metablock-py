@@ -9,6 +9,12 @@
   `service_id`, as the API spec did. Every route now has its own upstream:
   `upstream` of the `Route` and `RouteDetails` models is required.
 
+### New features
+
+- The client and the command line sign in with the identity of a GitHub Actions
+  job, when there is no API token and the job has the `id-token: write`
+  permission.
+
 ### Improvements and fixes
 
 - `metablock apply` sets an `upstream` given at the top of a block manifest on

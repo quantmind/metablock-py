@@ -17,7 +17,8 @@ async def cli():
 
 @pytest.fixture
 def invalid_headers(cli):
-    return {cli.auth_key_name: "invalid"}
+    # the cookie replaces the session of a client signed in with an identity
+    return {cli.auth_key_name: "invalid", "cookie": f"{cli.session_cookie_name}=no"}
 
 
 @pytest.fixture(scope="module")

@@ -10,9 +10,14 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # the tests sign in to the API with the identity of the job, whose subject
+    # is this environment on every branch
+    environment: ci
+    permissions:
+      contents: read
+      id-token: write
     env:
       PYTHON_ENV: ci
-      METABLOCK_API_TOKEN: ${{ secrets.METABLOCK_API_TOKEN }}
     strategy:
       matrix:
         python-version: ["3.12", "3.13", "3.14", "3.15"]

@@ -9,6 +9,7 @@ import jinja2
 import yaml
 
 from metablock import Metablock, __version__
+from metablock.identity import has_github_identity
 from metablock.utils import temp_zipfile
 
 METABLOCK_SPACE = os.environ.get("METABLOCK_SPACE", "")
@@ -44,6 +45,13 @@ def block_config(config: dict) -> dict:
             for route in config["routes"]
         ]
     return config
+
+
+def check_credentials(token: str) -> None:
+    """Abort with no API token and no GitHub Actions identity to sign in with"""
+    if not token and not has_github_identity():
+        click.echo("metablock API token is required", err=True)
+        raise click.Abort()
 
 
 @click.group()
@@ -226,9 +234,7 @@ def deploy(
 async def _apply(
     path: str, space_name: str, token: str, org_id: str, dry_run: bool
 ) -> None:
-    if not token:
-        click.echo("metablock API token is required", err=True)
-        raise click.Abort()
+    check_credentials(token)
     if not space_name:
         click.echo("metablock space is required", err=True)
         raise click.Abort()
@@ -270,9 +276,7 @@ async def _ship(
     org_id: str,
     timeout: int = METABLOCK_API_TIMEOUT,
 ) -> None:
-    if not token:
-        click.echo("metablock API token is required", err=True)
-        raise click.Abort()
+    check_credentials(token)
     if not block_id:
         click.echo("metablock block-id is required", err=True)
         raise click.Abort()
@@ -328,9 +332,7 @@ async def _deploy(
     secrets_path: str | None = None,
     dry_run: bool = False,
 ) -> None:
-    if not token:
-        click.echo("metablock API token is required", err=True)
-        raise click.Abort()
+    check_credentials(token)
     if not server:
         click.echo("metablock server is required", err=True)
         raise click.Abort()

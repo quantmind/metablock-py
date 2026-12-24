@@ -18,14 +18,14 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  # the tests sign in to the API with the identity of the job
+  id-token: write
 
 jobs:
   schema:
     runs-on: ubuntu-latest
     # holds the key of the quantmind-clients-bot app, for the main branch only
     environment: clients-bot
-    env:
-      METABLOCK_API_TOKEN: ${{ secrets.METABLOCK_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
       - name: Install uv

@@ -52,7 +52,8 @@ The points most often missed:
   to add a method, and never add a re-export to `metablock/__init__.py`.
 - The organization is sent in the `x-metablock-org-id` header, never in the
   path.
-- The tests call the live API and need `METABLOCK_API_TOKEN`. A test only
+- The tests call the live API and need `METABLOCK_API_TOKEN`, or the identity of
+  the job in GitHub Actions. A test only
   reads: never write one that creates, updates or deletes anything.
 - A new documentation page gets a line in the `nav` and in the `llmstxt`
   sections of `mkdocs.yml`, otherwise it is missing from `llms.txt`.

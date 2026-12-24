@@ -43,6 +43,7 @@ Dependencies are split three ways:
 | `metablock/schema.py` | **generated** pydantic models — do not edit, see below |
 | `metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
 | `metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
+| `metablock/identity.py` | the sign in with the identity of a GitHub Actions job |
 | `metablock/spaces.py` | `Spaces` and `Blocks` managers |
 | `metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
 | `metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
@@ -128,9 +129,12 @@ org header.
 
 ## Tests
 
-`tests/` runs against the **live** metablock API — there are no mocks. A valid
-`METABLOCK_API_TOKEN` is required; the root `conftest.py` calls
-`dotenv.load_dotenv()`, so a local `.env` (gitignored) supplies it. Tests are
+`tests/` runs against the **live** metablock API. The only mocked responses are
+those of the sign in with a GitHub Actions identity, in `tests/test_identity.py`.
+A valid `METABLOCK_API_TOKEN` is required on a local machine; in GitHub Actions
+the jobs sign in with their identity, so no token is stored. The root
+`conftest.py` calls `dotenv.load_dotenv()`, so a local `.env` (gitignored)
+supplies the token. Tests are
 `asyncio_mode = "auto"`, so async test functions need no decorator, and the `cli`
 fixture is module-scoped.
 

@@ -12,17 +12,19 @@ on:
 
 permissions:
   contents: write
+  # the tests sign in to the API with the identity of the job
+  id-token: write
 
 jobs:
   release:
     runs-on: ubuntu-latest
+    environment: ci
     timeout-minutes: 10
     env:
       PYTHON_ENV: ci
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
-      METABLOCK_API_TOKEN: ${{ secrets.METABLOCK_API_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
