@@ -74,10 +74,10 @@ def blocks(tmp_path: Path) -> Path:
     return target
 
 
-def test_cli_apply(org_id: str, blocks: Path):
+def test_cli_apply(org_id: str, space: str, blocks: Path):
     runner = CliRunner()
     result = runner.invoke(
-        main, ["apply", str(blocks), "--space", "mblock", "--org", org_id]
+        main, ["apply", str(blocks), "--space", space, "--org", org_id]
     )
     assert result.exit_code == 0
     # created on the first run against a new interpreter, updated afterwards
@@ -144,4 +144,4 @@ def test_cli_ship(ship_block_id: str, org_id: str, bundle: Path):
     assert result.exit_code == 0
     lines = result.output.splitlines()
     assert lines[0] == f"Created zip file: {bundle}.zip"
-    assert lines[1] == f"shipped {bundle}.zip to test prod"
+    assert lines[1] == f"shipped {bundle}.zip to clients-test prod"

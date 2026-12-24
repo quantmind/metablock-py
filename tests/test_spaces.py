@@ -60,5 +60,7 @@ async def test_space_extension_blocks(cli: Metablock) -> None:
 
 async def test_space_records(cli: Metablock) -> None:
     spaces = await cli.spaces.get_list()
+    if not spaces[0].hosted:
+        pytest.skip("space is not hosted, it has no DNS records")
     records = await cli.spaces.records(spaces[0].id)
     assert isinstance(records, list)

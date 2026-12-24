@@ -38,7 +38,7 @@ The settings come from the environment, or from the constructor:
 
 | Environment variable | Argument | Purpose |
 |---|---|---|
-| `METABLOCK_API_TOKEN` | `auth_key` | The API token, sent as the `x-metablock-api-key` header |
+| `METABLOCK_API_TOKEN` | `auth_key` | The API token, sent as the `x-metablock-api-key` header. Not needed in a GitHub Actions job with the `id-token: write` permission, which signs in with its identity |
 | `METABLOCK_ORG_ID` | `org_id` | The organization the requests act within, sent as the `x-metablock-org-id` header |
 | `METABLOCK_URL` | `url` | The API root, `https://api.metablock.io/v1` by default |
 

@@ -38,6 +38,9 @@ alternatively, you can pass it to the client constructor:
 cli = Metablock(auth_key="your-token")
 ```
 
+In a GitHub Actions job with the `id-token: write` permission no token is needed:
+the client signs in as the app which has the job as an identity.
+
 Most endpoints act within an organization, which is selected by the
 `x-metablock-org-id` header rather than by the URL. Set it via the
 `METABLOCK_ORG_ID` environment variable or pass it to the constructor:
