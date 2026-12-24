@@ -3,7 +3,7 @@
     "info": {
         "title": "Metablock API",
         "description": "## Introduction\n\nThis API provides programmatic access to all Metablock offerings.\n\nWithin this documentation, you'll find everything you need to get started, including:\n\n* Authentication for secure access\n* Detailed descriptions of all available API endpoints\n* Example requests and responses to illustrate functionality\n* Error codes and troubleshooting guidance\n\nTo access the Metablock API, you'll need to authenticate your requests using an API key.\n\nThe API key should be included in the `X-Metablock-Api-Key` header of your requests, like so in Python:\n\n```python\nimport requests\n\nurl = \"https://api.metablock.com/v1/spaces\"\nheaders = {\n    \"X-Metablock-Api-Key\": \"<YOUR_API_KEY>\",\n}\nresponse = requests.get(url, headers=headers)\ndata = response.json()\n```\n\nThe [metablock-py](https://py.metablock.io/) Python package is an async client and a command line for this API.\nInstall it with `pip install metablock`.\n\n<SecurityDefinitions />\n\n### Error codes\n\nMetablock uses conventional HTTP response codes to indicate the success or failure of an API request. In general: Codes in the 2xx range indicate success. Codes in the 4xx range indicate an error that failed given the information provided (e.g., a required parameter was omitted, a charge failed, etc.). Codes in the 5xx range indicate an error with Metablock's servers (these are rare).\n\n| Code | Name            | Description                                                                                   |\n|------|-----------------|-----------------------------------------------------------------------------------------------|\n| 200  | OK              | Everything worked as expected.                                                                |\n| 400  | Bad Request     | The request was unacceptable, often due to missing a required parameter.                      |\n| 401  | Unauthorized    | No valid API key provided.                                                                    |\n| 403  | Forbidden       | The API key doesn’t have permissions to perform the request.                                  |\n| 404  | Not Found       | The requested resource doesn’t exist.                                                         |\n| 422  | Unprocessable Entity | The request failed to validate, validation errors are available in the response.         |\n| 429  | Too Many Requests | Too many requests hit the API too quickly. We recommend an exponential backoff of your requests. |\n| 500,502,503,504  | Server Errors  | Something went wrong on Metablock’s end                                      |\n\n### Pagination\n\nPagination allows you to organize the elements returned in the API response into manageable portions. This also helps you control the network traffic.\n\nMetablock utilizes cursor-based pagination via the **cursor** and **limit** parameters to return a list of elements. The cursor parameter serves as a unique identifier for the last record that was returned and helps identify the next set of records to be returned in the next page of the response.\n\nExample with python\n\n```python\nimport requests\n\n\ndef process_paginated_data(url, headers, params={}):\n    all_data = []\n    while True:\n        response = requests.get(url, headers, params)\n        all_data.extend(response.json())\n        cursor = response.headers.get(\"x-cursor\")\n        if not cursor:\n            break\n        params[\"cursor\"] = cursor\n    return all_data\n```\n",
-        "version": "0.6.0",
+        "version": "0.7.0",
         "x-logo": {
             "url": "https://assets.metablock.io/artwork/metablock/metablock-avatar-light.png",
             "altText": "Metablock Logo"
@@ -15,6 +15,96 @@
         }
     ],
     "paths": {
+        "/identity/token": {
+            "post": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Exchange an identity token for a session",
+                "description": "An app of an organization signs in with a token that an identity provider\nissues to the workload running it, and gets a session back. The app stores no\ncredential of its own.\n\nThe token is one of:\n\n- a web identity token of an AWS IAM role, from `sts:GetWebIdentityToken`\n- a service account token of the Kubernetes cluster\n- an OpenID Connect token of a GitHub Actions workflow\n\nThe token must be issued for the audience `api.metablock.io` and must not have\nexpired. Its subject must be an identity of an active app, which an\nadministrator of the organization adds to the app. The response carries the\nsession of that app, which lasts one hour. The app exchanges a new token before\nthe session expires.\n\nThe request is answered with 401 when the token is not valid, comes from a\nprovider the API does not accept, or no app has its subject as an identity.",
+                "operationId": "exchange_identity_token",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/IdentityToken"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/JWT"
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/invites/{token}": {
+            "get": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Read an invitation by its token",
+                "description": "Read the invitation carried by the link in the invitation email, so the page it opens can name the organization and the address it was sent to before the user answers it. No authentication is required: the token is the secret the invitee received, so whoever holds it already knows what the invitation says, and a visitor who is not logged in is told which address to log in with.",
+                "operationId": "get_invite",
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Invite token, from the invitation email",
+                            "title": "Token"
+                        },
+                        "description": "Invite token, from the invitation email"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The invitation",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrgInvite"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Invitation not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/orgs-extensions": {
             "get": {
                 "tags": [
@@ -1759,6 +1849,138 @@
                                         "$ref": "#/components/schemas/ServerInstance"
                                     },
                                     "title": "Response List Server Instances"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Access denied"
+                    },
+                    "404": {
+                        "description": "Server not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/servers/{server_id_or_name}/metrics": {
+            "get": {
+                "tags": [
+                    "Servers"
+                ],
+                "summary": "Read the Server Metrics",
+                "description": "Read the CPU and memory in use on each instance of a Server between `start` and `end`. The caller has to be a member of the organization owning the Server.\n\nWithout `start` and `end`, the last hour is returned. The time between them is at most 10 days, and metrics older than 10 days are not kept.\n\nThe points of an instance are one minute apart, and further apart when the time between `start` and `end` is longer than 5 hours. An instance with no metrics in that time is not in the list, so the list is empty for a Server which is not managed.",
+                "operationId": "list_server_metrics",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "server_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Server ID or name",
+                            "title": "Server Id Or Name"
+                        },
+                        "description": "Server ID or name"
+                    },
+                    {
+                        "name": "start",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Start of the metrics, one hour before `end` by default",
+                            "title": "Start"
+                        },
+                        "description": "Start of the metrics, one hour before `end` by default"
+                    },
+                    {
+                        "name": "end",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "format": "date-time"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "End of the metrics, now by default",
+                            "title": "End"
+                        },
+                        "description": "End of the metrics, now by default"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    },
+                    {
+                        "name": "x-metablock-org-id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "title": "Organization",
+                            "description": "ID of the organization the request acts within"
+                        },
+                        "description": "ID of the organization the request acts within"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/InstanceMetrics"
+                                    },
+                                    "title": "Response List Server Metrics"
                                 }
                             }
                         }
@@ -6078,7 +6300,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/OrgPermission"
+                                        "$ref": "#/components/schemas/MetablockPermission"
                                     },
                                     "title": "Response Get User Org Permissions"
                                 }
@@ -6328,7 +6550,7 @@
                     "Orgs"
                 ],
                 "summary": "Retrieve organization members",
-                "description": "Retrieve the members of an Organization, the users holding at least one of its roles, with the roles each of them holds. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.",
+                "description": "Retrieve the members of an Organization, the people holding at least one of its roles, with the roles each of them holds. The apps of the Organization are listed by its apps. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.",
                 "operationId": "get_org_members",
                 "security": [
                     {
@@ -6458,6 +6680,686 @@
                     },
                     "404": {
                         "description": "Organization not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/orgs/{org_id_or_name}/apps": {
+            "get": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Retrieve organization apps",
+                "description": "Retrieve the apps of an Organization, the members which authenticate with their identities only, with the roles each of them holds. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.",
+                "operationId": "get_org_apps",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "role",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "description": "Filter by role name",
+                            "default": "",
+                            "title": "Role"
+                        },
+                        "description": "Filter by role name"
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "$ref": "#/components/schemas/AccountStatus"
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "description": "Filter by member account status",
+                            "title": "Status"
+                        },
+                        "description": "Filter by member account status"
+                    },
+                    {
+                        "name": "search",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "description": "Search query",
+                            "default": "",
+                            "title": "Search"
+                        },
+                        "description": "Search query"
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "string",
+                            "description": "Cursor for pagination, use the x-cursor header from the previous response",
+                            "default": "",
+                            "title": "Cursor"
+                        },
+                        "description": "Cursor for pagination, use the x-cursor header from the previous response"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "required": false,
+                        "schema": {
+                            "type": "integer",
+                            "maximum": 500,
+                            "exclusiveMinimum": 0,
+                            "description": "Limit the number of results",
+                            "default": 250,
+                            "title": "Limit"
+                        },
+                        "description": "Limit the number of results"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of Organization apps",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/OrgApp"
+                                    },
+                                    "title": "Response Get Org Apps"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Create an organization app",
+                "description": "Create an app of the Organization with one of its roles. An app is a member which authenticates with its identities only, it cannot log in.",
+                "operationId": "create_org_app",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateOrgApp"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "App created",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrgApp"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization not found"
+                    },
+                    "422": {
+                        "description": "Invalid parameters, or unknown role"
+                    }
+                }
+            }
+        },
+        "/orgs/{org_id_or_name}/apps/{app_id}": {
+            "get": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Retrieve an organization app",
+                "description": "Retrieve an app of the Organization, with the roles it holds.",
+                "operationId": "get_org_app",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "app_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the app",
+                            "title": "App Id"
+                        },
+                        "description": "ID of the app"
+                    },
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "The app",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/OrgApp"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization or app not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Delete an organization app",
+                "description": "Delete an app of the Organization. The app can no longer authenticate, and the sessions it holds end.",
+                "operationId": "delete_org_app",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "app_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the app",
+                            "title": "App Id"
+                        },
+                        "description": "ID of the app"
+                    },
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "App deleted"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization or app not found"
+                    },
+                    "409": {
+                        "description": "The app owns resources and cannot be deleted"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/orgs/{org_id_or_name}/apps/{app_id}/identities": {
+            "get": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Retrieve the identities of an organization app",
+                "description": "Retrieve the identities an app of the Organization authenticates as, oldest first.",
+                "operationId": "get_org_app_identities",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "app_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the app",
+                            "title": "App Id"
+                        },
+                        "description": "ID of the app"
+                    },
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "List of identities of the app",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/AppIdentity"
+                                    },
+                                    "title": "Response Get Org App Identities"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization or app not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Add an identity to an organization app",
+                "description": "Add an identity to an app of the Organization. The app authenticates with the tokens the identity provider issues for the subject, which must match the subject of the tokens exactly. An identity belongs to one app only.",
+                "operationId": "create_org_app_identity",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "app_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the app",
+                            "title": "App Id"
+                        },
+                        "description": "ID of the app"
+                    },
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/CreateAppIdentity"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "Identity added",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/AppIdentity"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization or app not found"
+                    },
+                    "409": {
+                        "description": "The identity already belongs to an app"
+                    },
+                    "422": {
+                        "description": "Invalid parameters"
+                    }
+                }
+            }
+        },
+        "/orgs/{org_id_or_name}/apps/{app_id}/identities/{identity_id}": {
+            "delete": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Remove an identity of an organization app",
+                "description": "Remove an identity of an app of the Organization. The app can no longer authenticate as that identity.",
+                "operationId": "delete_org_app_identity",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "app_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the app",
+                            "title": "App Id"
+                        },
+                        "description": "ID of the app"
+                    },
+                    {
+                        "name": "identity_id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "ID of the identity",
+                            "title": "Identity Id"
+                        },
+                        "description": "ID of the identity"
+                    },
+                    {
+                        "name": "org_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Organization ID or name",
+                            "title": "Org Id Or Name"
+                        },
+                        "description": "Organization ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Identity removed"
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "User is not a member of organization or does not have valid permissions"
+                    },
+                    "404": {
+                        "description": "Organization, app or identity not found"
                     },
                     "422": {
                         "description": "Validation Error",
@@ -6616,7 +7518,7 @@
                                 "schema": {
                                     "type": "array",
                                     "items": {
-                                        "$ref": "#/components/schemas/OrgRoleNamedPermissions_OrgPermission_"
+                                        "$ref": "#/components/schemas/OrgRoleNamedPermissions_MetablockPermission_"
                                     },
                                     "title": "Response Get Org Roles"
                                 }
@@ -6693,7 +7595,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/RoleNamedPermissions_OrgPermission_"
+                                "$ref": "#/components/schemas/RoleNamedPermissions_MetablockPermission_"
                             }
                         }
                     }
@@ -6704,7 +7606,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_OrgPermission_"
+                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_MetablockPermission_"
                                 }
                             }
                         }
@@ -6786,7 +7688,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_OrgPermission_"
+                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_MetablockPermission_"
                                 }
                             }
                         }
@@ -6817,7 +7719,7 @@
                     "Orgs"
                 ],
                 "summary": "Update an organization role",
-                "description": "Update the description and the permissions of a role. The role name cannot be changed.",
+                "description": "Update the description and the permissions of a role. The role name cannot be changed, and the owner role cannot be updated.",
                 "operationId": "update_org_role",
                 "security": [
                     {
@@ -6872,7 +7774,7 @@
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/UpdateRoleNamedPermissions_OrgPermission_"
+                                "$ref": "#/components/schemas/UpdateRoleNamedPermissions_MetablockPermission_"
                             }
                         }
                     }
@@ -6883,10 +7785,13 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_OrgPermission_"
+                                    "$ref": "#/components/schemas/OrgRoleNamedPermissions_MetablockPermission_"
                                 }
                             }
                         }
+                    },
+                    "409": {
+                        "description": "The owner role cannot be updated"
                     },
                     "422": {
                         "description": "Invalid parameters"
@@ -7342,78 +8247,6 @@
                     },
                     "401": {
                         "description": "Unauthorized"
-                    },
-                    "422": {
-                        "description": "Validation Error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/HTTPValidationError"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/user/invites/{token}": {
-            "get": {
-                "tags": [
-                    "User"
-                ],
-                "summary": "Read an invitation by its token",
-                "description": "Read the invitation carried by the link in the invitation email, so the page it opens can name the organization and the address it was sent to before the user answers it. No authentication is required: the token is the secret the invitee received, so whoever holds it already knows what the invitation says, and a visitor who is not logged in is told which address to log in with.",
-                "operationId": "get_user_invite",
-                "security": [
-                    {
-                        "ApiKey": []
-                    }
-                ],
-                "parameters": [
-                    {
-                        "name": "token",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "type": "string",
-                            "description": "Invite token, from the invitation email",
-                            "title": "Token"
-                        },
-                        "description": "Invite token, from the invitation email"
-                    },
-                    {
-                        "name": "x-metablock-api-key",
-                        "in": "header",
-                        "required": false,
-                        "schema": {
-                            "anyOf": [
-                                {
-                                    "type": "string",
-                                    "minLength": 1
-                                },
-                                {
-                                    "type": "null"
-                                }
-                            ],
-                            "title": "API key",
-                            "description": "The API key for the metablock API"
-                        },
-                        "description": "The API key for the metablock API"
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "The invitation",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/OrgInvite"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "description": "Invitation not found"
                     },
                     "422": {
                         "description": "Validation Error",
@@ -10033,6 +10866,12 @@
                         "format": "date-time",
                         "title": "Created At",
                         "description": "When the account was created"
+                    },
+                    "version": {
+                        "type": "integer",
+                        "title": "Version",
+                        "description": "Version of the account, raised by every change to the account or to its api keys",
+                        "default": 1
                     }
                 },
                 "type": "object",
@@ -10145,6 +10984,43 @@
                 },
                 "type": "object",
                 "title": "AccountUpdate"
+            },
+            "AclConfig": {
+                "properties": {
+                    "allow": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Allow",
+                        "description": "Groups allowed to call the route"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "allow"
+                ],
+                "title": "AclConfig"
+            },
+            "AclPlugin": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "const": "acl",
+                        "title": "Name",
+                        "default": "acl"
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/AclConfig",
+                        "description": "The groups allowed"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "config"
+                ],
+                "title": "AclPlugin",
+                "description": "The route allows only the users in one of the groups\n\nIt goes with a plugin authenticating the user, `key-auth` or `jwt`."
             },
             "AiAgent": {
                 "properties": {
@@ -10839,6 +11715,39 @@
                 ],
                 "title": "AppDeploymentCreate"
             },
+            "AppIdentity": {
+                "properties": {
+                    "provider": {
+                        "$ref": "#/components/schemas/IdentityProvider",
+                        "description": "Identity provider issuing the tokens of the identity"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Subject",
+                        "description": "Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository"
+                    },
+                    "id": {
+                        "type": "string",
+                        "title": "Id",
+                        "description": "Identity unique ID"
+                    },
+                    "created": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created",
+                        "description": "When the identity was added"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "provider",
+                    "subject",
+                    "id",
+                    "created"
+                ],
+                "title": "AppIdentity"
+            },
             "AppJob": {
                 "properties": {
                     "id": {
@@ -11079,7 +11988,7 @@
                     "acme": {
                         "type": "boolean",
                         "title": "Acme",
-                        "description": "Is the SSL certificate managed by the acme plugin?",
+                        "description": "Does the API issue and renew the TLS certificate of the domain?",
                         "default": false
                     },
                     "access": {
@@ -11166,7 +12075,7 @@
                     "acme": {
                         "type": "boolean",
                         "title": "Acme",
-                        "description": "Is the SSL certificate managed by the acme plugin?",
+                        "description": "Does the API issue and renew the TLS certificate of the domain?",
                         "default": false
                     },
                     "access": {
@@ -11263,7 +12172,7 @@
                     "acme": {
                         "type": "boolean",
                         "title": "Acme",
-                        "description": "Is the SSL certificate managed by the acme plugin?",
+                        "description": "Does the API issue and renew the TLS certificate of the domain?",
                         "default": false
                     },
                     "access": {
@@ -11370,7 +12279,7 @@
                     "acme": {
                         "type": "boolean",
                         "title": "Acme",
-                        "description": "Is the SSL certificate managed by the acme plugin?",
+                        "description": "Does the API issue and renew the TLS certificate of the domain?",
                         "default": false
                     },
                     "access": {
@@ -11553,6 +12462,26 @@
                 ],
                 "title": "Country"
             },
+            "CreateAppIdentity": {
+                "properties": {
+                    "provider": {
+                        "$ref": "#/components/schemas/IdentityProvider",
+                        "description": "Identity provider issuing the tokens of the identity"
+                    },
+                    "subject": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Subject",
+                        "description": "Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "provider",
+                    "subject"
+                ],
+                "title": "CreateAppIdentity"
+            },
             "CreateExtension": {
                 "properties": {
                     "name": {
@@ -11646,6 +12575,27 @@
                     "short_name"
                 ],
                 "title": "CreateOrg"
+            },
+            "CreateOrgApp": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "maxLength": 32,
+                        "title": "Name",
+                        "description": "Name of the app - must be a slug"
+                    },
+                    "role": {
+                        "type": "string",
+                        "title": "Role",
+                        "description": "Id or name of the role granted to the app, which is what makes it a member. It must be a role of the organization creating the app.",
+                        "default": "member"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "name"
+                ],
+                "title": "CreateOrgApp"
             },
             "CreateOrgInvite": {
                 "properties": {
@@ -12143,6 +13093,93 @@
                 ],
                 "title": "HttpMethod"
             },
+            "IdentityProvider": {
+                "type": "string",
+                "enum": [
+                    "aws",
+                    "eks",
+                    "github"
+                ],
+                "title": "IdentityProvider",
+                "description": "The issuer of the tokens an app exchanges for a session"
+            },
+            "IdentityToken": {
+                "properties": {
+                    "token": {
+                        "type": "string",
+                        "minLength": 1,
+                        "title": "Token",
+                        "description": "Token an identity provider issued to the workload, for the audience of the API"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "token"
+                ],
+                "title": "IdentityToken"
+            },
+            "InstanceMetrics": {
+                "properties": {
+                    "instance_id": {
+                        "type": "string",
+                        "title": "Instance Id",
+                        "description": "ID of the machine running the instance"
+                    },
+                    "points": {
+                        "items": {
+                            "$ref": "#/components/schemas/InstanceMetricsPoint"
+                        },
+                        "type": "array",
+                        "title": "Points",
+                        "description": "CPU and memory over time, oldest first"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "instance_id",
+                    "points"
+                ],
+                "title": "InstanceMetrics"
+            },
+            "InstanceMetricsPoint": {
+                "properties": {
+                    "time": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Time",
+                        "description": "When the CPU and memory were measured"
+                    },
+                    "cpu_percent": {
+                        "anyOf": [
+                            {
+                                "type": "number"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Cpu Percent",
+                        "description": "Percentage of the CPU in use, 100 when every vCPU is busy, empty when not known yet for an instance which just started"
+                    },
+                    "memory_used_bytes": {
+                        "type": "integer",
+                        "title": "Memory Used Bytes",
+                        "description": "Memory in use"
+                    },
+                    "memory_total_bytes": {
+                        "type": "integer",
+                        "title": "Memory Total Bytes",
+                        "description": "Memory of the instance"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "time",
+                    "memory_used_bytes",
+                    "memory_total_bytes"
+                ],
+                "title": "InstanceMetricsPoint"
+            },
             "InstanceType": {
                 "type": "string",
                 "enum": [
@@ -12194,6 +13231,25 @@
                 "title": "InviteStatus",
                 "description": "Lifecycle of an invitation.\n\n``expired`` is stored rather than derived so a listing can be filtered by\nstatus in one query; a pending invite past its expiry is reported, and\nwritten back, as expired when it is read."
             },
+            "JWT": {
+                "properties": {
+                    "jwt": {
+                        "type": "string",
+                        "title": "Jwt",
+                        "description": "JSON Web Token"
+                    },
+                    "user": {
+                        "$ref": "#/components/schemas/User",
+                        "description": "User information"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "jwt",
+                    "user"
+                ],
+                "title": "JWT"
+            },
             "JobState": {
                 "type": "string",
                 "enum": [
@@ -12206,6 +13262,128 @@
                 ],
                 "title": "JobState",
                 "description": "Lifecycle state of a job started from a job application\n\nA job is ``pending`` while its replica is being placed and started, and\n``running`` once it is up. It has ``succeeded`` when the replica exits with\ncode 0, and ``failed`` when it exits with any other code or could not be\nstarted, with ``status_message`` saying why. A job stopped by its caller\nis ``stopped``.\n\nThe states are stored by position, so a new one is only ever appended."
+            },
+            "JwtConfig": {
+                "properties": {
+                    "cookie_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Cookie Names",
+                        "description": "Cookies the session token is read from"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "cookie_names"
+                ],
+                "title": "JwtConfig"
+            },
+            "JwtPlugin": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "const": "jwt",
+                        "title": "Name",
+                        "default": "jwt"
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/JwtConfig",
+                        "description": "Where the session token is read from"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "config"
+                ],
+                "title": "JwtPlugin",
+                "description": "The route asks for the session token of a user, read from a cookie\n\nA route with `key-auth` too takes the API key or the session token, either\none."
+            },
+            "KeyAuthConfig": {
+                "properties": {
+                    "key_names": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Key Names",
+                        "description": "Headers the API key is read from, the first one present wins"
+                    },
+                    "hide_credentials": {
+                        "type": "boolean",
+                        "title": "Hide Credentials",
+                        "description": "Remove the API key from the request sent to the upstream",
+                        "default": false
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "key_names"
+                ],
+                "title": "KeyAuthConfig"
+            },
+            "KeyAuthPlugin": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "const": "key-auth",
+                        "title": "Name",
+                        "default": "key-auth"
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/KeyAuthConfig",
+                        "description": "Where the API key is read from"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "config"
+                ],
+                "title": "KeyAuthPlugin",
+                "description": "The route asks for the API key of a user\n\nA route with `jwt` too takes the API key or the session token, either one."
+            },
+            "MetablockPermission": {
+                "type": "string",
+                "enum": [
+                    "full_permission",
+                    "org_update",
+                    "org_logo_update",
+                    "org_members_read",
+                    "org_invites_read",
+                    "org_invites_create",
+                    "org_invites_delete",
+                    "org_roles_create",
+                    "org_roles_read",
+                    "org_roles_update",
+                    "org_roles_delete",
+                    "org_apps_read",
+                    "org_apps_create",
+                    "org_apps_delete",
+                    "org_app_identities_read",
+                    "org_app_identities_create",
+                    "org_app_identities_delete",
+                    "space_create",
+                    "space_read",
+                    "space_update",
+                    "space_delete",
+                    "blocks_create",
+                    "blocks_read",
+                    "blocks_update",
+                    "blocks_delete",
+                    "blocks_certificate_read",
+                    "deployments_create",
+                    "deployments_read",
+                    "servers_create",
+                    "servers_read",
+                    "servers_update",
+                    "servers_delete",
+                    "server_apps_create",
+                    "server_apps_read",
+                    "server_apps_update",
+                    "server_app_deployments_create"
+                ],
+                "title": "MetablockPermission"
             },
             "ModelPrices": {
                 "properties": {
@@ -12468,6 +13646,45 @@
                 ],
                 "title": "Org"
             },
+            "OrgApp": {
+                "properties": {
+                    "app_id": {
+                        "type": "string",
+                        "title": "App Id",
+                        "description": "App unique ID"
+                    },
+                    "org_id": {
+                        "type": "string",
+                        "title": "Org Id",
+                        "description": "ID of the organization managing the app"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Name of the app"
+                    },
+                    "status": {
+                        "$ref": "#/components/schemas/AccountStatus",
+                        "description": "Status of the app account"
+                    },
+                    "roles": {
+                        "items": {
+                            "type": "string"
+                        },
+                        "type": "array",
+                        "title": "Roles",
+                        "description": "Roles of the organization the app holds"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "app_id",
+                    "org_id",
+                    "name",
+                    "status"
+                ],
+                "title": "OrgApp"
+            },
             "OrgInvite": {
                 "properties": {
                     "id": {
@@ -12624,6 +13841,18 @@
                         "description": "Organization email address",
                         "default": ""
                     },
+                    "org_logo_id": {
+                        "anyOf": [
+                            {
+                                "type": "integer"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Org Logo Id",
+                        "description": "Id of the asset holding the organization logo"
+                    },
                     "roles": {
                         "items": {
                             "type": "string"
@@ -12640,25 +13869,7 @@
                 ],
                 "title": "OrgMember"
             },
-            "OrgPermission": {
-                "type": "string",
-                "enum": [
-                    "full_permission",
-                    "org_update",
-                    "org_logo_update",
-                    "org_members_read",
-                    "org_invites_read",
-                    "org_invites_create",
-                    "org_invites_delete",
-                    "org_roles_create",
-                    "org_roles_read",
-                    "org_roles_update",
-                    "org_roles_delete"
-                ],
-                "title": "OrgPermission",
-                "description": "Permissions granted by the organization endpoints\n\nThe default namespace of the orgs extension, for applications which do not\ndeclare one of their own."
-            },
-            "OrgRoleNamedPermissions_OrgPermission_": {
+            "OrgRoleNamedPermissions_MetablockPermission_": {
                 "properties": {
                     "description": {
                         "type": "string",
@@ -12669,7 +13880,7 @@
                     },
                     "permissions": {
                         "items": {
-                            "$ref": "#/components/schemas/OrgPermission"
+                            "$ref": "#/components/schemas/MetablockPermission"
                         },
                         "type": "array",
                         "title": "Permissions",
@@ -12704,7 +13915,7 @@
                     "id",
                     "org_id"
                 ],
-                "title": "OrgRoleNamedPermissions[OrgPermission]"
+                "title": "OrgRoleNamedPermissions[MetablockPermission]"
             },
             "Peering": {
                 "properties": {
@@ -12899,6 +14110,52 @@
                 "title": "PublicAiTool",
                 "description": "A tool organizations can add to their agents"
             },
+            "RedirectConfig": {
+                "properties": {
+                    "location": {
+                        "type": "string",
+                        "title": "Location",
+                        "description": "URL the requests are redirected to"
+                    },
+                    "status_code": {
+                        "type": "integer",
+                        "title": "Status Code",
+                        "description": "HTTP status of the redirect",
+                        "default": 301
+                    },
+                    "keep_incoming_path": {
+                        "type": "boolean",
+                        "title": "Keep Incoming Path",
+                        "description": "Append the path and the query of the request to the URL",
+                        "default": false
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "location"
+                ],
+                "title": "RedirectConfig"
+            },
+            "RedirectPlugin": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "const": "redirect",
+                        "title": "Name",
+                        "default": "redirect"
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/RedirectConfig",
+                        "description": "Where the requests go"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "config"
+                ],
+                "title": "RedirectPlugin",
+                "description": "The route redirects every request to another URL"
+            },
             "RegistryAuth": {
                 "properties": {
                     "username": {
@@ -12922,7 +14179,7 @@
                 "title": "RegistryAuth",
                 "description": "Credentials for a registry which does not serve the image publicly\n\nThey are held for the application to be pulled with and never read back"
             },
-            "RoleNamedPermissions_OrgPermission_": {
+            "RoleNamedPermissions_MetablockPermission_": {
                 "properties": {
                     "description": {
                         "type": "string",
@@ -12933,7 +14190,7 @@
                     },
                     "permissions": {
                         "items": {
-                            "$ref": "#/components/schemas/OrgPermission"
+                            "$ref": "#/components/schemas/MetablockPermission"
                         },
                         "type": "array",
                         "title": "Permissions",
@@ -12950,7 +14207,7 @@
                 "required": [
                     "name"
                 ],
-                "title": "RoleNamedPermissions[OrgPermission]"
+                "title": "RoleNamedPermissions[MetablockPermission]"
             },
             "Route": {
                 "properties": {
@@ -12993,8 +14250,33 @@
                     },
                     "plugins": {
                         "items": {
-                            "additionalProperties": true,
-                            "type": "object"
+                            "oneOf": [
+                                {
+                                    "$ref": "#/components/schemas/KeyAuthPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/JwtPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/AclPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/RedirectPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/StripPrefixPlugin"
+                                }
+                            ],
+                            "discriminator": {
+                                "propertyName": "name",
+                                "mapping": {
+                                    "acl": "#/components/schemas/AclPlugin",
+                                    "jwt": "#/components/schemas/JwtPlugin",
+                                    "key-auth": "#/components/schemas/KeyAuthPlugin",
+                                    "redirect": "#/components/schemas/RedirectPlugin",
+                                    "strip-prefix": "#/components/schemas/StripPrefixPlugin"
+                                }
+                            }
                         },
                         "type": "array",
                         "title": "Plugins",
@@ -13082,8 +14364,33 @@
                     },
                     "plugins": {
                         "items": {
-                            "additionalProperties": true,
-                            "type": "object"
+                            "oneOf": [
+                                {
+                                    "$ref": "#/components/schemas/KeyAuthPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/JwtPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/AclPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/RedirectPlugin"
+                                },
+                                {
+                                    "$ref": "#/components/schemas/StripPrefixPlugin"
+                                }
+                            ],
+                            "discriminator": {
+                                "propertyName": "name",
+                                "mapping": {
+                                    "acl": "#/components/schemas/AclPlugin",
+                                    "jwt": "#/components/schemas/JwtPlugin",
+                                    "key-auth": "#/components/schemas/KeyAuthPlugin",
+                                    "redirect": "#/components/schemas/RedirectPlugin",
+                                    "strip-prefix": "#/components/schemas/StripPrefixPlugin"
+                                }
+                            }
                         },
                         "type": "array",
                         "title": "Plugins",
@@ -14359,6 +15666,40 @@
                 "type": "object",
                 "title": "SpaceUpdate"
             },
+            "StripPrefixConfig": {
+                "properties": {
+                    "prefix": {
+                        "type": "string",
+                        "title": "Prefix",
+                        "description": "Start of the paths of the route, removed from the path sent to the upstream"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "prefix"
+                ],
+                "title": "StripPrefixConfig"
+            },
+            "StripPrefixPlugin": {
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "const": "strip-prefix",
+                        "title": "Name",
+                        "default": "strip-prefix"
+                    },
+                    "config": {
+                        "$ref": "#/components/schemas/StripPrefixConfig",
+                        "description": "The prefix removed"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "config"
+                ],
+                "title": "StripPrefixPlugin",
+                "description": "The route sends its requests to the upstream without the prefix of\ntheir path\n\nA request to `<prefix>/v1/orders` reaches the upstream at `/v1/orders`.\nEvery path of the route starts with the prefix."
+            },
             "UpdateBlockExtension": {
                 "properties": {
                     "config": {
@@ -14421,7 +15762,7 @@
                 "title": "UpdateOrg",
                 "description": "Fields of an organization which can be changed after creation\n\nThe short name is left out on purpose: it is the slug organizations are\naddressed by. The status is a account lifecycle field, managed by the admin\nAPI rather than by the members of the organization."
             },
-            "UpdateRoleNamedPermissions_OrgPermission_": {
+            "UpdateRoleNamedPermissions_MetablockPermission_": {
                 "properties": {
                     "description": {
                         "type": "string",
@@ -14432,7 +15773,7 @@
                     },
                     "permissions": {
                         "items": {
-                            "$ref": "#/components/schemas/OrgPermission"
+                            "$ref": "#/components/schemas/MetablockPermission"
                         },
                         "type": "array",
                         "title": "Permissions",
@@ -14440,7 +15781,7 @@
                     }
                 },
                 "type": "object",
-                "title": "UpdateRoleNamedPermissions[OrgPermission]"
+                "title": "UpdateRoleNamedPermissions[MetablockPermission]"
             },
             "User": {
                 "properties": {
@@ -14614,6 +15955,15 @@
                 "type": "object",
                 "title": "UserProfileUpdate",
                 "description": "The fields a user can update on their own profile"
+            },
+            "UserType": {
+                "type": "string",
+                "enum": [
+                    "user",
+                    "app"
+                ],
+                "title": "UserType",
+                "description": "Who a user is: a person, or an app authenticating with its identities"
             },
             "ValidationError": {
                 "properties": {

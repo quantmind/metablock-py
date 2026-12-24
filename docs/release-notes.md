@@ -8,6 +8,30 @@
   `BlockUpdate` models drop `upstream`, and `Block` and `BlockEntry` drop
   `service_id`, as the API spec did. Every route now has its own upstream:
   `upstream` of the `Route` and `RouteDetails` models is required.
+- `cli.user.get_invite()` was removed: the API spec moved the operation from
+  `/user/invites/{token}` to `/invites/{token}`. Use `cli.invites.get(token)`.
+- The `OrgPermission` model is now `MetablockPermission`, which also has the
+  permissions on apps, spaces, blocks, deployments and servers.
+  `cli.user.permissions()` returns it, and the role models are renamed
+  accordingly, such as `OrgRoleNamedPermissionsMetablockPermission`.
+- `plugins` of the `Route` and `RouteDetails` models is a list of typed plugins
+  instead of a list of `dict`: `KeyAuthPlugin`, `JwtPlugin`, `AclPlugin`,
+  `RedirectPlugin` or `StripPrefixPlugin`, held by the `root` of each
+  `Plugins` entry. Other plugins are rejected.
+
+### New features
+
+- Organization apps, the members which authenticate with their identities only:
+  `cli.orgs` has the new `apps`, `create_app`, `get_app`, `delete_app`,
+  `app_identities`, `create_app_identity` and `delete_app_identity`.
+- New `cli.identity` manager: `cli.identity.create_token(token=...)` exchanges
+  the token an identity provider issued to an app for a session.
+- New `cli.invites` manager: `cli.invites.get()` reads an invitation by its
+  token.
+- `cli.servers.metrics()` reads the CPU and memory in use on each instance of a
+  server.
+- The `OrgMember` model has the new `org_logo_id`, and the `Account` model the
+  new `version`.
 
 ### Improvements and fixes
 

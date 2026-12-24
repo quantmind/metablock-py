@@ -72,7 +72,8 @@ logs = await cli.apps.logs(apps[0].id, limit=50)
 ```
 
 The client exposes these managers: `cli.spaces`, `cli.blocks`, `cli.orgs`,
-`cli.extensions`, `cli.org_extensions`, `cli.user`, `cli.servers`, `cli.apps`,
+`cli.extensions`, `cli.org_extensions`, `cli.user`, `cli.invites`,
+`cli.identity`, `cli.servers`, `cli.apps`,
 `cli.deployments`, `cli.peerings`, `cli.file_systems`, `cli.instance_types`,
 `cli.dashboards`, `cli.ai`, `cli.accounts`, `cli.providers`, `cli.countries` and
 `cli.photos`.

@@ -14,11 +14,11 @@ from .ai import Ai
 from .components import Callback, MetablockResponseError
 from .dashboards import Dashboards
 from .extensions import Extensions, OrgExtensions
-from .orgs import Orgs
+from .orgs import Identity, Orgs
 from .reference import Countries, Photos
 from .servers import Apps, Deployments, FileSystems, InstanceTypes, Peerings, Servers
 from .spaces import Blocks, Spaces
-from .user import Users
+from .user import Invites, Users
 
 DEFAULT_USER_AGENT = f"Python/{'.'.join(map(str, sys.version_info[:2]))} metablock"
 
@@ -72,6 +72,14 @@ class Metablock:
     @property
     def user(self) -> Users:
         return Users(self)
+
+    @property
+    def invites(self) -> Invites:
+        return Invites(self)
+
+    @property
+    def identity(self) -> Identity:
+        return Identity(self)
 
     @property
     def servers(self) -> Servers:

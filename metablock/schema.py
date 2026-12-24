@@ -6,7 +6,7 @@ Do not edit this module by hand: change ./.dev/models and run `make models`.
 from __future__ import annotations
 
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import (
     AnyUrl,
@@ -63,6 +63,27 @@ class AccountUpdate(BaseModel):
     status: AccountStatus | None = None
     """
     Account status
+    """
+
+
+class AclConfig(BaseModel):
+    allow: list[str] = Field(..., title="Allow")
+    """
+    Groups allowed to call the route
+    """
+
+
+class AclPlugin(BaseModel):
+    """
+    The route allows only the users in one of the groups
+
+    It goes with a plugin authenticating the user, `key-auth` or `jwt`.
+    """
+
+    name: Literal["acl"] = Field("acl", title="Name")
+    config: AclConfig
+    """
+    The groups allowed
     """
 
 
@@ -532,6 +553,17 @@ class CreateOrg(BaseModel):
     """
 
 
+class CreateOrgApp(BaseModel):
+    name: str = Field(..., max_length=32, title="Name")
+    """
+    Name of the app - must be a slug
+    """
+    role: str | None = Field("member", title="Role")
+    """
+    Id or name of the role granted to the app, which is what makes it a member. It must be a role of the organization creating the app.
+    """
+
+
 class CreateOrgInvite(BaseModel):
     email: str = Field(..., title="Email")
     """
@@ -766,6 +798,42 @@ class HttpMethod(StrEnum):
     head = "head"
 
 
+class IdentityProvider(StrEnum):
+    """
+    The issuer of the tokens an app exchanges for a session
+    """
+
+    aws = "aws"
+    eks = "eks"
+    github = "github"
+
+
+class IdentityToken(BaseModel):
+    token: str = Field(..., min_length=1, title="Token")
+    """
+    Token an identity provider issued to the workload, for the audience of the API
+    """
+
+
+class InstanceMetricsPoint(BaseModel):
+    time: AwareDatetime = Field(..., title="Time")
+    """
+    When the CPU and memory were measured
+    """
+    cpu_percent: float | None = Field(None, title="Cpu Percent")
+    """
+    Percentage of the CPU in use, 100 when every vCPU is busy, empty when not known yet for an instance which just started
+    """
+    memory_used_bytes: int = Field(..., title="Memory Used Bytes")
+    """
+    Memory in use
+    """
+    memory_total_bytes: int = Field(..., title="Memory Total Bytes")
+    """
+    Memory of the instance
+    """
+
+
 class InstanceType(StrEnum):
     """
     Size and shape of the machines running in a server
@@ -844,6 +912,92 @@ class JobState(StrEnum):
     succeeded = "succeeded"
     failed = "failed"
     stopped = "stopped"
+
+
+class JwtConfig(BaseModel):
+    cookie_names: list[str] = Field(..., title="Cookie Names")
+    """
+    Cookies the session token is read from
+    """
+
+
+class JwtPlugin(BaseModel):
+    """
+    The route asks for the session token of a user, read from a cookie
+
+    A route with `key-auth` too takes the API key or the session token, either
+    one.
+    """
+
+    name: Literal["jwt"] = Field("jwt", title="Name")
+    config: JwtConfig
+    """
+    Where the session token is read from
+    """
+
+
+class KeyAuthConfig(BaseModel):
+    key_names: list[str] = Field(..., title="Key Names")
+    """
+    Headers the API key is read from, the first one present wins
+    """
+    hide_credentials: bool | None = Field(False, title="Hide Credentials")
+    """
+    Remove the API key from the request sent to the upstream
+    """
+
+
+class KeyAuthPlugin(BaseModel):
+    """
+    The route asks for the API key of a user
+
+    A route with `jwt` too takes the API key or the session token, either one.
+    """
+
+    name: Literal["key-auth"] = Field("key-auth", title="Name")
+    config: KeyAuthConfig
+    """
+    Where the API key is read from
+    """
+
+
+class MetablockPermission(StrEnum):
+    full_permission = "full_permission"
+    org_update = "org_update"
+    org_logo_update = "org_logo_update"
+    org_members_read = "org_members_read"
+    org_invites_read = "org_invites_read"
+    org_invites_create = "org_invites_create"
+    org_invites_delete = "org_invites_delete"
+    org_roles_create = "org_roles_create"
+    org_roles_read = "org_roles_read"
+    org_roles_update = "org_roles_update"
+    org_roles_delete = "org_roles_delete"
+    org_apps_read = "org_apps_read"
+    org_apps_create = "org_apps_create"
+    org_apps_delete = "org_apps_delete"
+    org_app_identities_read = "org_app_identities_read"
+    org_app_identities_create = "org_app_identities_create"
+    org_app_identities_delete = "org_app_identities_delete"
+    space_create = "space_create"
+    space_read = "space_read"
+    space_update = "space_update"
+    space_delete = "space_delete"
+    blocks_create = "blocks_create"
+    blocks_read = "blocks_read"
+    blocks_update = "blocks_update"
+    blocks_delete = "blocks_delete"
+    blocks_certificate_read = "blocks_certificate_read"
+    deployments_create = "deployments_create"
+    deployments_read = "deployments_read"
+    servers_create = "servers_create"
+    servers_read = "servers_read"
+    servers_update = "servers_update"
+    servers_delete = "servers_delete"
+    server_apps_create = "server_apps_create"
+    server_apps_read = "server_apps_read"
+    server_apps_update = "server_apps_update"
+    server_app_deployments_create = "server_app_deployments_create"
 
 
 class CacheRead(RootModel[str]):
@@ -1089,6 +1243,29 @@ class Org(BaseModel):
     """
 
 
+class OrgApp(BaseModel):
+    app_id: str = Field(..., title="App Id")
+    """
+    App unique ID
+    """
+    org_id: str = Field(..., title="Org Id")
+    """
+    ID of the organization managing the app
+    """
+    name: str = Field(..., title="Name")
+    """
+    Name of the app
+    """
+    status: AccountStatus
+    """
+    Status of the app account
+    """
+    roles: list[str] | None = Field(None, title="Roles")
+    """
+    Roles of the organization the app holds
+    """
+
+
 class OrgInvite(BaseModel):
     id: str = Field(..., title="Id")
     """
@@ -1185,39 +1362,22 @@ class OrgMember(BaseModel):
     """
     Organization email address
     """
+    org_logo_id: int | None = Field(None, title="Org Logo Id")
+    """
+    Id of the asset holding the organization logo
+    """
     roles: list[str] | None = Field(None, title="Roles")
     """
     List of roles
     """
 
 
-class OrgPermission(StrEnum):
-    """
-    Permissions granted by the organization endpoints
-
-    The default namespace of the orgs extension, for applications which do not
-    declare one of their own.
-    """
-
-    full_permission = "full_permission"
-    org_update = "org_update"
-    org_logo_update = "org_logo_update"
-    org_members_read = "org_members_read"
-    org_invites_read = "org_invites_read"
-    org_invites_create = "org_invites_create"
-    org_invites_delete = "org_invites_delete"
-    org_roles_create = "org_roles_create"
-    org_roles_read = "org_roles_read"
-    org_roles_update = "org_roles_update"
-    org_roles_delete = "org_roles_delete"
-
-
-class OrgRoleNamedPermissionsOrgPermission(BaseModel):
+class OrgRoleNamedPermissionsMetablockPermission(BaseModel):
     description: str | None = Field("", max_length=256, title="Description")
     """
     Role description
     """
-    permissions: list[OrgPermission] | None = Field(None, title="Permissions")
+    permissions: list[MetablockPermission] | None = Field(None, title="Permissions")
     """
     List of permissions for this role
     """
@@ -1309,6 +1469,33 @@ class PublicAiTool(BaseModel):
     """
 
 
+class RedirectConfig(BaseModel):
+    location: str = Field(..., title="Location")
+    """
+    URL the requests are redirected to
+    """
+    status_code: int | None = Field(301, title="Status Code")
+    """
+    HTTP status of the redirect
+    """
+    keep_incoming_path: bool | None = Field(False, title="Keep Incoming Path")
+    """
+    Append the path and the query of the request to the URL
+    """
+
+
+class RedirectPlugin(BaseModel):
+    """
+    The route redirects every request to another URL
+    """
+
+    name: Literal["redirect"] = Field("redirect", title="Name")
+    config: RedirectConfig
+    """
+    Where the requests go
+    """
+
+
 class RegistryAuth(BaseModel):
     """
     Credentials for a registry which does not serve the image publicly
@@ -1326,120 +1513,18 @@ class RegistryAuth(BaseModel):
     """
 
 
-class RoleNamedPermissionsOrgPermission(BaseModel):
+class RoleNamedPermissionsMetablockPermission(BaseModel):
     description: str | None = Field("", max_length=256, title="Description")
     """
     Role description
     """
-    permissions: list[OrgPermission] | None = Field(None, title="Permissions")
+    permissions: list[MetablockPermission] | None = Field(None, title="Permissions")
     """
     List of permissions for this role
     """
     name: str = Field(..., max_length=32, title="Name")
     """
     Role name - must be a slug, unique within the organization
-    """
-
-
-class Route(BaseModel):
-    name: str = Field(..., title="Name")
-    """
-    Route name
-    """
-    paths: list[str] | None = Field(None, title="Paths")
-    """
-    List of paths for the route
-    """
-    methods: list[HttpMethod] | None = Field(None, title="Methods")
-    """
-    List of methods for the route
-    """
-    hosts: list[str] | None = Field(None, title="Hosts")
-    """
-    List of hosts for the route
-    """
-    protocols: list[str] | None = Field(None, title="Protocols")
-    """
-    List of protocols for the route
-    """
-    plugins: list[dict[str, Any]] | None = Field(None, title="Plugins")
-    """
-    List of plugins for the route
-    """
-    tags: list[str] | None = Field(None, title="Tags")
-    """
-    An optional set of strings
-    """
-    strip_path: bool | None = Field(False, title="Strip Path")
-    """
-    Should the path be stripped from the request
-    """
-    preserve_host: bool | None = Field(True, title="Preserve Host")
-    """
-    Should the host be preserved from the request
-    """
-    https_redirect_status_code: int | None = Field(
-        301, title="Https Redirect Status Code"
-    )
-    """
-    HTTP status code for redirecting to HTTPS
-    """
-    upstream: AnyUrl = Field(..., title="Upstream")
-    """
-    URL of the service receiving the requests of the route
-    """
-
-
-class RouteDetails(BaseModel):
-    name: str = Field(..., title="Name")
-    """
-    Route name
-    """
-    paths: list[str] | None = Field(None, title="Paths")
-    """
-    List of paths for the route
-    """
-    methods: list[HttpMethod] | None = Field(None, title="Methods")
-    """
-    List of methods for the route
-    """
-    hosts: list[str] | None = Field(None, title="Hosts")
-    """
-    List of hosts for the route
-    """
-    protocols: list[str] | None = Field(None, title="Protocols")
-    """
-    List of protocols for the route
-    """
-    plugins: list[dict[str, Any]] | None = Field(None, title="Plugins")
-    """
-    List of plugins for the route
-    """
-    tags: list[str] | None = Field(None, title="Tags")
-    """
-    An optional set of strings
-    """
-    strip_path: bool | None = Field(False, title="Strip Path")
-    """
-    Should the path be stripped from the request
-    """
-    preserve_host: bool | None = Field(True, title="Preserve Host")
-    """
-    Should the host be preserved from the request
-    """
-    https_redirect_status_code: int | None = Field(
-        301, title="Https Redirect Status Code"
-    )
-    """
-    HTTP status code for redirecting to HTTPS
-    """
-    upstream: AnyUrl = Field(..., title="Upstream")
-    """
-    URL of the service receiving the requests of the route
-    """
-    id: str = Field(..., title="Id")
-    """
-    Route ID
     """
 
 
@@ -1973,6 +2058,29 @@ class SpaceUpdate(BaseModel):
     """
 
 
+class StripPrefixConfig(BaseModel):
+    prefix: str = Field(..., title="Prefix")
+    """
+    Start of the paths of the route, removed from the path sent to the upstream
+    """
+
+
+class StripPrefixPlugin(BaseModel):
+    """
+    The route sends its requests to the upstream without the prefix of
+    their path
+
+    A request to `<prefix>/v1/orders` reaches the upstream at `/v1/orders`.
+    Every path of the route starts with the prefix.
+    """
+
+    name: Literal["strip-prefix"] = Field("strip-prefix", title="Name")
+    config: StripPrefixConfig
+    """
+    The prefix removed
+    """
+
+
 class UpdateBlockExtension(BaseModel):
     config: dict[str, Any] | None = Field(None, title="Config")
     """
@@ -2019,12 +2127,12 @@ class UpdateOrg(BaseModel):
     """
 
 
-class UpdateRoleNamedPermissionsOrgPermission(BaseModel):
+class UpdateRoleNamedPermissionsMetablockPermission(BaseModel):
     description: str | None = Field("", max_length=256, title="Description")
     """
     Role description
     """
-    permissions: list[OrgPermission] | None = Field(None, title="Permissions")
+    permissions: list[MetablockPermission] | None = Field(None, title="Permissions")
     """
     List of permissions for this role
     """
@@ -2116,6 +2224,15 @@ class UserProfileUpdate(BaseModel):
     """
 
 
+class UserType(StrEnum):
+    """
+    Who a user is: a person, or an app authenticating with its identities
+    """
+
+    user = "user"
+    app = "app"
+
+
 class ValidationError(BaseModel):
     loc: list[str | int] = Field(..., title="Location")
     msg: str = Field(..., title="Message")
@@ -2188,6 +2305,10 @@ class Account(BaseModel):
     created_at: AwareDatetime = Field(..., title="Created At")
     """
     When the account was created
+    """
+    version: int | None = Field(1, title="Version")
+    """
+    Version of the account, raised by every change to the account or to its api keys
     """
 
 
@@ -2323,6 +2444,25 @@ class AppDeployment(BaseModel):
     """
 
 
+class AppIdentity(BaseModel):
+    provider: IdentityProvider
+    """
+    Identity provider issuing the tokens of the identity
+    """
+    subject: str = Field(..., min_length=1, title="Subject")
+    """
+    Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository
+    """
+    id: str = Field(..., title="Id")
+    """
+    Identity unique ID
+    """
+    created: AwareDatetime = Field(..., title="Created")
+    """
+    When the identity was added
+    """
+
+
 class AppJob(BaseModel):
     """
     A job started from a job application, as long as the server knows it
@@ -2381,104 +2521,6 @@ class AppJob(BaseModel):
     """
 
 
-class Block(BaseModel):
-    id: str = Field(..., title="Id")
-    """
-    Block ID
-    """
-    name: str = Field(..., title="Name")
-    """
-    Block name
-    """
-    space: Space
-    """
-    Space object
-    """
-    api_url: str | None = Field(None, title="Api Url")
-    """
-    API URL of the block
-    """
-    full_name: str = Field(..., title="Full Name")
-    """
-    Full name of the block
-    """
-    html: bool = Field(..., title="Html")
-    """
-    Is the block an HTML block?
-    """
-    root: bool = Field(..., title="Root")
-    """
-    Is the block a root block?
-    """
-    use_cdn: bool = Field(..., title="Use Cdn")
-    """
-    Should the block use CDN?
-    """
-    acme: bool | None = Field(False, title="Acme")
-    """
-    Is the SSL certificate managed by the acme plugin?
-    """
-    access: BlockAccess | None = BlockAccess.public
-    """
-    Who can reach the pages served by the block
-    """
-    domain: str = Field(..., title="Domain")
-    """
-    Domain of the block
-    """
-    subdomain: str | None = Field(None, title="Subdomain")
-    """
-    Part of the domain of the block before the domain of the space, empty when it is the name of the block
-    """
-    routes: list[RouteDetails] | None = Field(None, title="Routes")
-    """
-    List of routes for the service
-    """
-    url: str = Field(..., title="Url")
-    """
-    The URL for the block
-    """
-
-
-class BlockCreate(BaseModel):
-    html: bool | None = Field(False, title="Html")
-    """
-    Is the block an HTML block?
-    """
-    root: bool | None = Field(False, title="Root")
-    """
-    Is the block a root block?
-    """
-    use_cdn: bool | None = Field(False, title="Use Cdn")
-    """
-    Should the block use CDN?
-    """
-    acme: bool | None = Field(False, title="Acme")
-    """
-    Is the SSL certificate managed by the acme plugin?
-    """
-    access: BlockAccess | None = BlockAccess.public
-    """
-    Who can reach the pages served by the block
-    """
-    routes: list[Route] | None = Field(None, title="Routes")
-    """
-    List of routes for the block
-    """
-    tags: list[str] | None = Field(None, title="Tags")
-    """
-    An optional set of strings
-    """
-    name: str | None = Field("", title="Name")
-    """
-    Block unique name - must be a slug. It can be left out when the block has a subdomain, and is then taken from it
-    """
-    subdomain: str | None = Field(None, title="Subdomain")
-    """
-    Part of the block domain before the domain of the space, when it is not the name of the block: app.v2 serves the block at app.v2.<space domain>. Two slugs joined by a dot, and the name of the block is the same with the dot replaced by a dash, app-v2. It is set when the block is created and a root block cannot have one
-    """
-
-
 class BlockEntry(BaseModel):
     id: str = Field(..., title="Id")
     """
@@ -2514,7 +2556,7 @@ class BlockEntry(BaseModel):
     """
     acme: bool | None = Field(False, title="Acme")
     """
-    Is the SSL certificate managed by the acme plugin?
+    Does the API issue and renew the TLS certificate of the domain?
     """
     access: BlockAccess | None = BlockAccess.public
     """
@@ -2534,37 +2576,6 @@ class BlockEntry(BaseModel):
     """
 
 
-class BlockUpdate(BaseModel):
-    html: bool | None = Field(False, title="Html")
-    """
-    Is the block an HTML block?
-    """
-    root: bool | None = Field(False, title="Root")
-    """
-    Is the block a root block?
-    """
-    use_cdn: bool | None = Field(False, title="Use Cdn")
-    """
-    Should the block use CDN?
-    """
-    acme: bool | None = Field(False, title="Acme")
-    """
-    Is the SSL certificate managed by the acme plugin?
-    """
-    access: BlockAccess | None = BlockAccess.public
-    """
-    Who can reach the pages served by the block
-    """
-    routes: list[Route] | None = Field(None, title="Routes")
-    """
-    List of routes for the block
-    """
-    tags: list[str] | None = Field(None, title="Tags")
-    """
-    An optional set of strings
-    """
-
-
 class BodyCreateDeployment(BaseModel):
     bundle: str = Field(
         ...,
@@ -2573,6 +2584,17 @@ class BodyCreateDeployment(BaseModel):
     )
     env: Env
     name: str | None = Field("", title="Name")
+
+
+class CreateAppIdentity(BaseModel):
+    provider: IdentityProvider
+    """
+    Identity provider issuing the tokens of the identity
+    """
+    subject: str = Field(..., min_length=1, title="Subject")
+    """
+    Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository
+    """
 
 
 class Deployment(BaseModel):
@@ -2660,6 +2682,28 @@ class HTTPValidationError(BaseModel):
     detail: list[ValidationError] | None = Field(None, title="Detail")
 
 
+class InstanceMetrics(BaseModel):
+    instance_id: str = Field(..., title="Instance Id")
+    """
+    ID of the machine running the instance
+    """
+    points: list[InstanceMetricsPoint] = Field(..., title="Points")
+    """
+    CPU and memory over time, oldest first
+    """
+
+
+class JWT(BaseModel):
+    jwt: str = Field(..., title="Jwt")
+    """
+    JSON Web Token
+    """
+    user: User
+    """
+    User information
+    """
+
+
 class Peering(BaseModel):
     id: str = Field(..., title="Id")
     """
@@ -2719,6 +2763,118 @@ class Provider(BaseModel):
     api_key_schema: dict[str, Any] | None = Field(None, title="Api Key Schema")
     """
     JSON schema of the credentials of an account
+    """
+
+
+class Plugins(
+    RootModel[
+        KeyAuthPlugin | JwtPlugin | AclPlugin | RedirectPlugin | StripPrefixPlugin
+    ]
+):
+    root: KeyAuthPlugin | JwtPlugin | AclPlugin | RedirectPlugin | StripPrefixPlugin = (
+        Field(..., discriminator="name")
+    )
+
+
+class Route(BaseModel):
+    name: str = Field(..., title="Name")
+    """
+    Route name
+    """
+    paths: list[str] | None = Field(None, title="Paths")
+    """
+    List of paths for the route
+    """
+    methods: list[HttpMethod] | None = Field(None, title="Methods")
+    """
+    List of methods for the route
+    """
+    hosts: list[str] | None = Field(None, title="Hosts")
+    """
+    List of hosts for the route
+    """
+    protocols: list[str] | None = Field(None, title="Protocols")
+    """
+    List of protocols for the route
+    """
+    plugins: list[Plugins] | None = Field(None, title="Plugins")
+    """
+    List of plugins for the route
+    """
+    tags: list[str] | None = Field(None, title="Tags")
+    """
+    An optional set of strings
+    """
+    strip_path: bool | None = Field(False, title="Strip Path")
+    """
+    Should the path be stripped from the request
+    """
+    preserve_host: bool | None = Field(True, title="Preserve Host")
+    """
+    Should the host be preserved from the request
+    """
+    https_redirect_status_code: int | None = Field(
+        301, title="Https Redirect Status Code"
+    )
+    """
+    HTTP status code for redirecting to HTTPS
+    """
+    upstream: AnyUrl = Field(..., title="Upstream")
+    """
+    URL of the service receiving the requests of the route
+    """
+
+
+class RouteDetails(BaseModel):
+    name: str = Field(..., title="Name")
+    """
+    Route name
+    """
+    paths: list[str] | None = Field(None, title="Paths")
+    """
+    List of paths for the route
+    """
+    methods: list[HttpMethod] | None = Field(None, title="Methods")
+    """
+    List of methods for the route
+    """
+    hosts: list[str] | None = Field(None, title="Hosts")
+    """
+    List of hosts for the route
+    """
+    protocols: list[str] | None = Field(None, title="Protocols")
+    """
+    List of protocols for the route
+    """
+    plugins: list[Plugins] | None = Field(None, title="Plugins")
+    """
+    List of plugins for the route
+    """
+    tags: list[str] | None = Field(None, title="Tags")
+    """
+    An optional set of strings
+    """
+    strip_path: bool | None = Field(False, title="Strip Path")
+    """
+    Should the path be stripped from the request
+    """
+    preserve_host: bool | None = Field(True, title="Preserve Host")
+    """
+    Should the host be preserved from the request
+    """
+    https_redirect_status_code: int | None = Field(
+        301, title="Https Redirect Status Code"
+    )
+    """
+    HTTP status code for redirecting to HTTPS
+    """
+    upstream: AnyUrl = Field(..., title="Upstream")
+    """
+    URL of the service receiving the requests of the route
+    """
+    id: str = Field(..., title="Id")
+    """
+    Route ID
     """
 
 
@@ -2943,4 +3099,133 @@ class AiModel(BaseModel):
     prices: ModelPrices
     """
     Current prices of the model
+    """
+
+
+class Block(BaseModel):
+    id: str = Field(..., title="Id")
+    """
+    Block ID
+    """
+    name: str = Field(..., title="Name")
+    """
+    Block name
+    """
+    space: Space
+    """
+    Space object
+    """
+    api_url: str | None = Field(None, title="Api Url")
+    """
+    API URL of the block
+    """
+    full_name: str = Field(..., title="Full Name")
+    """
+    Full name of the block
+    """
+    html: bool = Field(..., title="Html")
+    """
+    Is the block an HTML block?
+    """
+    root: bool = Field(..., title="Root")
+    """
+    Is the block a root block?
+    """
+    use_cdn: bool = Field(..., title="Use Cdn")
+    """
+    Should the block use CDN?
+    """
+    acme: bool | None = Field(False, title="Acme")
+    """
+    Does the API issue and renew the TLS certificate of the domain?
+    """
+    access: BlockAccess | None = BlockAccess.public
+    """
+    Who can reach the pages served by the block
+    """
+    domain: str = Field(..., title="Domain")
+    """
+    Domain of the block
+    """
+    subdomain: str | None = Field(None, title="Subdomain")
+    """
+    Part of the domain of the block before the domain of the space, empty when it is the name of the block
+    """
+    routes: list[RouteDetails] | None = Field(None, title="Routes")
+    """
+    List of routes for the service
+    """
+    url: str = Field(..., title="Url")
+    """
+    The URL for the block
+    """
+
+
+class BlockCreate(BaseModel):
+    html: bool | None = Field(False, title="Html")
+    """
+    Is the block an HTML block?
+    """
+    root: bool | None = Field(False, title="Root")
+    """
+    Is the block a root block?
+    """
+    use_cdn: bool | None = Field(False, title="Use Cdn")
+    """
+    Should the block use CDN?
+    """
+    acme: bool | None = Field(False, title="Acme")
+    """
+    Does the API issue and renew the TLS certificate of the domain?
+    """
+    access: BlockAccess | None = BlockAccess.public
+    """
+    Who can reach the pages served by the block
+    """
+    routes: list[Route] | None = Field(None, title="Routes")
+    """
+    List of routes for the block
+    """
+    tags: list[str] | None = Field(None, title="Tags")
+    """
+    An optional set of strings
+    """
+    name: str | None = Field("", title="Name")
+    """
+    Block unique name - must be a slug. It can be left out when the block has a subdomain, and is then taken from it
+    """
+    subdomain: str | None = Field(None, title="Subdomain")
+    """
+    Part of the block domain before the domain of the space, when it is not the name of the block: app.v2 serves the block at app.v2.<space domain>. Two slugs joined by a dot, and the name of the block is the same with the dot replaced by a dash, app-v2. It is set when the block is created and a root block cannot have one
+    """
+
+
+class BlockUpdate(BaseModel):
+    html: bool | None = Field(False, title="Html")
+    """
+    Is the block an HTML block?
+    """
+    root: bool | None = Field(False, title="Root")
+    """
+    Is the block a root block?
+    """
+    use_cdn: bool | None = Field(False, title="Use Cdn")
+    """
+    Should the block use CDN?
+    """
+    acme: bool | None = Field(False, title="Acme")
+    """
+    Does the API issue and renew the TLS certificate of the domain?
+    """
+    access: BlockAccess | None = BlockAccess.public
+    """
+    Who can reach the pages served by the block
+    """
+    routes: list[Route] | None = Field(None, title="Routes")
+    """
+    List of routes for the block
+    """
+    tags: list[str] | None = Field(None, title="Tags")
+    """
+    An optional set of strings
     """

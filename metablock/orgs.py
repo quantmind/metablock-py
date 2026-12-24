@@ -7,14 +7,23 @@ from typing import Any, ClassVar
 from typing_extensions import Annotated, Doc
 
 from .components import Cursor, Limit, Manager, Search
-from .schema import AccountStatus, InviteStatus, Org, OrgInvite, OrgMember
-from .schema import OrgRoleNamedPermissionsOrgPermission as OrgRole
+from .schema import (
+    JWT,
+    AccountStatus,
+    AppIdentity,
+    InviteStatus,
+    Org,
+    OrgApp,
+    OrgInvite,
+    OrgMember,
+)
+from .schema import OrgRoleNamedPermissionsMetablockPermission as OrgRole
 from .utils import compact_dict
 
 
 @dataclass
 class Orgs(Manager):
-    """Manage organizations, their members, roles and invitations"""
+    """Manage organizations, their members, apps, roles and invitations"""
 
     path: ClassVar[str] = "orgs"
 
@@ -53,6 +62,67 @@ class Orgs(Manager):
             ),
         )
         return [OrgMember(**m) for m in data]
+
+    async def apps(
+        self,
+        org_id_or_name: str,
+        *,
+        role: Annotated[str | None, Doc("Filter by role name")] = None,
+        status: Annotated[
+            AccountStatus | None, Doc("Filter by member account status")
+        ] = None,
+        search: Search = None,
+        cursor: Cursor = None,
+        limit: Limit = None,
+    ) -> list[OrgApp]:
+        """Retrieve the apps of an organization"""
+        data = await self.cli.get(
+            f"{self.url}/{org_id_or_name}/apps",
+            params=compact_dict(
+                role=role, status=status, search=search, cursor=cursor, limit=limit
+            ),
+        )
+        return [OrgApp(**a) for a in data]
+
+    async def create_app(self, org_id_or_name: str, **data: Any) -> OrgApp:
+        """Create an organization app"""
+        payload = await self.cli.post(f"{self.url}/{org_id_or_name}/apps", json=data)
+        return OrgApp(**payload)
+
+    async def get_app(self, org_id_or_name: str, app_id: str) -> OrgApp:
+        """Retrieve an organization app"""
+        data = await self.cli.get(f"{self.url}/{org_id_or_name}/apps/{app_id}")
+        return OrgApp(**data)
+
+    async def delete_app(self, org_id_or_name: str, app_id: str) -> None:
+        """Delete an organization app"""
+        await self.cli.delete(f"{self.url}/{org_id_or_name}/apps/{app_id}")
+
+    async def app_identities(
+        self, org_id_or_name: str, app_id: str
+    ) -> list[AppIdentity]:
+        """Retrieve the identities of an organization app"""
+        data = await self.cli.get(
+            f"{self.url}/{org_id_or_name}/apps/{app_id}/identities"
+        )
+        return [AppIdentity(**i) for i in data]
+
+    async def create_app_identity(
+        self, org_id_or_name: str, app_id: str, **data: Any
+    ) -> AppIdentity:
+        """Add an identity to an organization app"""
+        payload = await self.cli.post(
+            f"{self.url}/{org_id_or_name}/apps/{app_id}/identities", json=data
+        )
+        return AppIdentity(**payload)
+
+    async def delete_app_identity(
+        self, org_id_or_name: str, app_id: str, identity_id: str
+    ) -> None:
+        """Remove an identity of an organization app"""
+        await self.cli.delete(
+            f"{self.url}/{org_id_or_name}/apps/{app_id}/identities/{identity_id}"
+        )
 
     async def upload_logo(self, org_id_or_name: str, file_path: str | Path) -> Org:
         """Upload the organization logo"""
@@ -121,3 +191,15 @@ class Orgs(Manager):
     async def delete_invite(self, org_id_or_name: str, invite_id: str) -> None:
         """Revoke an invitation"""
         await self.cli.delete(f"{self.url}/{org_id_or_name}/invites/{invite_id}")
+
+
+@dataclass
+class Identity(Manager):
+    """Sign in an organization app with the token of an identity provider"""
+
+    path: ClassVar[str] = "identity"
+
+    async def create_token(self, **data: Any) -> JWT:
+        """Exchange an identity token for a session"""
+        payload = await self.cli.post(f"{self.url}/token", json=data)
+        return JWT(**payload)

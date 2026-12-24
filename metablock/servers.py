@@ -12,6 +12,7 @@ from .schema import (
     AppJob,
     AppLogLine,
     FileSystem,
+    InstanceMetrics,
     InstanceTypeSpec,
     Peering,
     Server,
@@ -72,6 +73,28 @@ class Servers(Manager):
         """List server instances"""
         data = await self.cli.get(f"{self.url}/{server_id_or_name}/instances")
         return [ServerInstance(**i) for i in data]
+
+    async def metrics(
+        self,
+        server_id_or_name: str,
+        *,
+        start: Annotated[
+            datetime | None,
+            Doc("Start of the metrics, one hour before `end` by default"),
+        ] = None,
+        end: Annotated[
+            datetime | None, Doc("End of the metrics, now by default")
+        ] = None,
+    ) -> list[InstanceMetrics]:
+        """Read the server metrics"""
+        data = await self.cli.get(
+            f"{self.url}/{server_id_or_name}/metrics",
+            params=compact_dict(
+                start=start.isoformat() if start else None,
+                end=end.isoformat() if end else None,
+            ),
+        )
+        return [InstanceMetrics(**m) for m in data]
 
     async def apps(self, server_id_or_name: str) -> list[ServerApp]:
         """List applications"""

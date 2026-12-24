@@ -44,9 +44,9 @@ Dependencies are split three ways:
 | `metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
 | `metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
 | `metablock/spaces.py` | `Spaces` and `Blocks` managers |
-| `metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
+| `metablock/orgs.py` | `Orgs` manager (organizations, their members, apps, roles and invitations) and `Identity` manager (`/identity`, the sign in of an app) |
 | `metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
-| `metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) |
+| `metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) and `Invites` manager (`/invites`, an invitation by its token) |
 | `metablock/servers.py` | `Servers`, `Apps`, `Deployments`, `Peerings`, `FileSystems` and `InstanceTypes` managers |
 | `metablock/dashboards.py` | `Dashboards` manager |
 | `metablock/ai.py` | `Ai` manager (`/ai` models, tools and agents) |
