@@ -1,0 +1,66 @@
+# qm
+
+`qm` is the command line for the
+[Quantmind API](https://api.quantmind.com/v1/docs). It has one command for each
+operation of the API and prints the response as JSON.
+
+## Install
+
+`qm` is not on crates.io yet. Install it from the repository, with
+[Rust](https://rustup.rs) 1.88 or later:
+
+```bash
+cargo install --git https://github.com/quantmind/quantmind-clients quantmind-cli
+```
+
+## Sign in
+
+`qm` reads the API token and the id of the organization from the environment:
+
+```bash
+export QUANTMIND_API_TOKEN=your-token
+export QUANTMIND_ORG_ID=your-org-id
+```
+
+The `--api-token` and `--org-id` options do the same for one command. The commands of
+public data, such as the securities, need neither.
+
+In a GitHub Actions job with the `id-token: write` permission no token is needed.
+
+## Run a command
+
+The commands are in groups. `--help` describes the group or the command it follows:
+
+```bash
+qm --help
+qm securities --help
+qm securities get-securities --search btc --limit 10
+```
+
+The [commands](qm-reference.md) page lists them all.
+
+### Lists
+
+A list with pages prints the first page. `--all` gets every page:
+
+```bash
+qm securities get-securities --exchange binance --all
+```
+
+### Send data
+
+Each field of the body is an option. `--json` gives the whole body, as text, from a
+file with `@` or from the standard input with `-`:
+
+```bash
+qm orgs update-org my-org --full-name "My Organization"
+qm orgs update-org my-org --json @org.json
+echo '{"website": "https://example.com"}' | qm orgs update-org my-org --json -
+```
+
+An option replaces the same field of `--json`.
+
+## Exit codes
+
+`qm` exits with 0 when the command succeeds, 1 when the request fails and 2 when the
+command is not valid. Errors are printed to the standard error.

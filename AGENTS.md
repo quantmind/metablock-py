@@ -32,6 +32,7 @@ Layout:
 - `python/metablock/schema.py` the models, generated from `specs/metablock.json`
 - `python/metablock/cli.py` the `metablock` command line
 - `python/tests/` the test suite
+- `rust/` the rust crates, generated from `specs/` by `codegen/` with `make rs-generate`
 - `docs/` the mkdocs site, `docs/reference/` is generated from docstrings by mkdocstrings
 
 ## Conventions
@@ -41,6 +42,7 @@ Read the instruction files before making changes, they are the authority:
 - [.github/instructions/code.instructions.md](.github/instructions/code.instructions.md), tooling, layout and code conventions
 - [.github/instructions/update.instructions.md](.github/instructions/update.instructions.md), updating the client from the API spec
 - [.github/instructions/makefile.instructions.md](.github/instructions/makefile.instructions.md), makefile conventions
+- [.github/instructions/rust.instructions.md](.github/instructions/rust.instructions.md), the rust clients and their generator
 - [.github/instructions/release.instructions.md](.github/instructions/release.instructions.md), how releases are cut
 
 The points most often missed:

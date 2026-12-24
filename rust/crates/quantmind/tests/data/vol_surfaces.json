@@ -1,0 +1,44 @@
+[
+  {
+    "asset": "btc",
+    "asset_curve": {
+      "ref_date": "2026-12-24T11:50:00Z",
+      "curve_type": "no_discount_curve"
+    },
+    "quote_curve": {
+      "ref_date": "2026-12-24T11:50:00Z",
+      "curve_type": "no_discount_curve"
+    },
+    "inputs": [
+      {
+        "strike": "220000",
+        "option_type": "call",
+        "maturity": "2027-09-24T08:00:00Z",
+        "inverse": true,
+        "bid": "0.0027",
+        "ask": "0.003",
+        "open_interest": "236.7",
+        "volume": "27.96",
+        "security_type": "option",
+        "iv_bid": "0.6974393",
+        "iv_ask": "0.7061992"
+      },
+      {
+        "bid": "49490",
+        "ask": "49507.5",
+        "open_interest": "120414810",
+        "volume": "1620590",
+        "maturity": "2027-09-24T08:00:00Z",
+        "security_type": "forward"
+      },
+      {
+        "bid": "48185.5",
+        "ask": "48186",
+        "open_interest": "695400850",
+        "volume": "3382960590",
+        "security_type": "spot"
+      }
+    ],
+    "ref_date": "2026-12-24T11:50:00Z"
+  }
+]

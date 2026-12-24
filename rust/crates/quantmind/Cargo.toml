@@ -1,0 +1,22 @@
+[package]
+name = "quantmind"
+description = "Client for the Quantmind API"
+documentation = "https://docs.rs/quantmind"
+readme = "readme.md"
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+version.workspace = true
+
+[dependencies]
+bytes.workspace = true
+chrono.workspace = true
+metablock.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+wiremock.workspace = true

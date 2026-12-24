@@ -138,6 +138,10 @@ supplies the token. Tests are
 `asyncio_mode = "auto"`, so async test functions need no decorator, and the `cli`
 fixture is module-scoped.
 
+For now the tests which call the API are skipped without a `METABLOCK_API_TOKEN`,
+so they do not run in GitHub Actions: see the `live` fixture in
+`python/tests/conftest.py`. Run them on a local machine before a release.
+
 Because tests are live, a failure may reflect API state rather than a code bug —
 check the response before assuming the client is wrong. Fixtures in
 `python/tests/conftest.py` reference real objects (the `quantmind` org, its

@@ -36,6 +36,8 @@ jobs:
         run: uv sync --project python --all-extras --all-groups
       - name: Regenerate the models
         run: make py-models
+      - name: Regenerate the rust clients
+        run: make specs rs-generate
       - name: Check whether the spec changed
         id: spec
         run: |
@@ -43,6 +45,12 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+          # the rust clients are generated, so they need a pull request but no agent
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "any=true" >> "$GITHUB_OUTPUT"
           fi
       # Claude Code is run directly: anthropics/claude-code-action was refused by
       # the API with "Credit balance is too low" for a key that this command and
@@ -67,14 +75,14 @@ jobs:
       # the branch is pushed with a token of the quantmind-clients-bot app: a push
       # made with the token of the run does not start the build workflow
       - name: App token
-        if: steps.spec.outputs.changed == 'true' || inputs.full
+        if: steps.spec.outputs.any == 'true' || inputs.full
         uses: actions/create-github-app-token@v2
         id: app-token
         with:
           app-id: 6376983
           private-key: ${{ secrets.CLIENTS_BOT_PRIVATE_KEY }}
       - name: Open a pull request
-        if: steps.spec.outputs.changed == 'true' || inputs.full
+        if: steps.spec.outputs.any == 'true' || inputs.full
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -83,7 +91,8 @@ jobs:
           commit-message: Update the client from the API spec
           title: Update the client from the API spec
           body: |
-            The metablock OpenAPI spec changed. `make py-models` regenerated
+            The OpenAPI spec of an API changed. `make specs rs-generate` regenerated the
+            rust clients. When the metablock spec changed, `make py-models` regenerated
             `specs/metablock.json` and `python/metablock/schema.py`, and an agent updated the
             managers, the tests and the release notes following
             `.github/instructions/update.instructions.md`.
