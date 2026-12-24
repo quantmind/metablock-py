@@ -1,8 +1,12 @@
 ---
-applyTo: 'python/pyproject.toml,docs/release-notes.md,.github/workflows/release.yml,Makefile'
+applyTo: 'python/pyproject.toml,rust/Cargo.toml,docs/release-notes.md,docs/qm-release-notes.md,.github/workflows/release.yml,.github/workflows/qm-release.yml,Makefile'
 ---
 
 # Release Instructions
+
+The python package and the rust crates are released on their own, each with its tags.
+
+## The python package
 
 Releases are driven by `metablock-py-v*` git tags. Pushing a tag triggers
 `.github/workflows/release.yml`, which runs lint and the test suite, publishes
@@ -10,7 +14,7 @@ the package to PyPI (`make py-publish`), then extracts the matching `## vX.Y.Z`
 section from `docs/release-notes.md` and publishes it as the GitHub Release
 body (re-runs update the existing release instead of failing).
 
-## Cutting a release
+### Cutting a release
 
 1. Bump `version` in `python/pyproject.toml`. That is the single source of truth —
    `metablock.__version__` is read from the installed package metadata with
@@ -34,6 +38,27 @@ Note that the test suite runs against the **live** metablock API, so a release
 signs in with the identity of the `ci` environment, which an app of the
 `quantmind` organization must have, and will fail if the API is down or
 has drifted from the client.
+
+## qm and the rust crates
+
+`qm` and the crates have one version, in `rust/Cargo.toml`. Pushing a `qm-v*` tag
+triggers `.github/workflows/qm-release.yml`, which builds `qm` for each platform,
+publishes the crates to crates.io and creates the GitHub Release with the programs,
+their checksums and the install scripts.
+
+1. Bump `version` in `rust/Cargo.toml`, with the version of the `metablock` and
+   `quantmind` dependencies, and run `cargo check` in `rust/` to update `Cargo.lock`.
+2. Add a `## vX.Y.Z` section at the top of `docs/qm-release-notes.md`.
+3. Commit and merge to `main`; let the `rust` workflow pass.
+4. From `main`, run `make rs-release`.
+
+The version is always three numbers, `qm update` compares them. The latest GitHub
+Release has to be one of `qm`, because the install scripts and `qm update` download it,
+so `release.yml` creates the python ones with `--latest=false`.
+
+crates.io trusts the identity of the `qm-release.yml` workflow, set in the settings of
+each crate. A new crate has to be published by hand first, with `cargo login` and
+`make rs-publish`.
 
 ## Release-notes conventions
 

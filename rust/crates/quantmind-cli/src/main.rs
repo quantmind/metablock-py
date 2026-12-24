@@ -5,6 +5,7 @@ mod credentials;
 mod generated;
 mod login;
 mod operation;
+mod update;
 
 use std::process::ExitCode;
 

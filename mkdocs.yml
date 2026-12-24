@@ -48,6 +48,7 @@ nav:
   - Quantmind command line:
       - Guide: qm.md
       - Commands: qm-reference.md
+      - Release notes: qm-release-notes.md
   - AI agents: ai-agents.md
   - Release notes: release-notes.md
 
@@ -95,6 +96,7 @@ plugins:
         Quantmind command line:
           - qm.md: Installing and using qm, the command line for the Quantmind API.
           - qm-reference.md: Every command and option of qm.
+          - qm-release-notes.md: Changes in each release of qm and of the rust crates.
         Background:
           - release-notes.md: Changes in each release.
   - mkdocstrings:

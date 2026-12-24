@@ -12,9 +12,20 @@ use sha2::{Digest, Sha256};
 use wiremock::matchers::{body_json, header, method, path, query_param, query_param_is_missing};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 
-async fn qm(server: &MockServer, args: &[&str]) -> Output {
+/// `qm` without the environment of the tests
+fn program() -> Command {
     let mut command = Command::new(env!("CARGO_BIN_EXE_qm"));
-    command.args(args).env_clear();
+    command.env_clear();
+    // Windows does not open a connection without it
+    if let Some(root) = std::env::var_os("SystemRoot") {
+        command.env("SystemRoot", root);
+    }
+    command
+}
+
+async fn qm(server: &MockServer, args: &[&str]) -> Output {
+    let mut command = program();
+    command.args(args);
     command
         .env("QUANTMIND_API_TOKEN", "a-token")
         .env("QUANTMIND_URL", server.uri());
@@ -112,9 +123,9 @@ async fn asks_for_the_required_fields() {
 
 /// Runs `qm` as a user with a config folder of their own and no token
 fn user(server: &MockServer, config: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_qm"));
-    command.env_clear().env("QUANTMIND_URL", server.uri());
+    let mut command = program();
     command
+        .env("QUANTMIND_URL", server.uri())
         .env("XDG_CONFIG_HOME", config)
         .env("APPDATA", config);
     command
@@ -289,11 +300,13 @@ async fn shows_the_help_without_a_command() {
     let server = MockServer::start().await;
     for (args, usage) in [(&[][..], "Usage: qm "), (&["orgs"], "Usage: qm orgs ")] {
         // with settings in the environment, and without
-        let mut bare = Command::new(env!("CARGO_BIN_EXE_qm"));
-        bare.args(args).env_clear();
+        let mut bare = program();
+        bare.args(args);
         for output in [qm(&server, args).await, output(bare).await] {
             assert!(output.status.success());
-            assert!(text(&output.stdout).contains(usage));
+            // it is qm.exe on Windows
+            let help = text(&output.stdout).replace("qm.exe", "qm");
+            assert!(help.contains(usage), "{help}");
         }
     }
 }

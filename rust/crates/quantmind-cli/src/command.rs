@@ -11,6 +11,7 @@ use crate::credentials::Credentials;
 use crate::generated::OPERATIONS;
 use crate::login;
 use crate::operation::{Arg, BodyKind, Kind, Operation};
+use crate::update;
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -29,7 +30,8 @@ pub fn app() -> Command {
             "Id of the organization to act within",
         ))
         .arg(global("api-url", "QUANTMIND_URL", "URL of the API").hide(true))
-        .subcommands(login::commands());
+        .subcommands(login::commands())
+        .subcommand(update::command());
     for group in OPERATIONS.chunk_by(|a, b| a.group == b.group) {
         app = app.subcommand(
             Command::new(group[0].group)
@@ -106,6 +108,7 @@ pub async fn run(matches: &ArgMatches) -> Result<()> {
     match group {
         "login" => return login::login(matches).await,
         "logout" => return login::logout(matches).await,
+        "update" => return update::update(matches).await,
         _ => {}
     }
     let (name, matches) = matches.subcommand().ok_or("no command")?;

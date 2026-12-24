@@ -6,14 +6,26 @@ operation of the API and prints the response as JSON.
 
 ## Install
 
-`qm` is not on crates.io yet. Install it from the repository, with
-[Rust](https://rustup.rs) 1.88 or later:
+On Linux and macOS:
 
 ```bash
-cargo install --git https://github.com/quantmind/quantmind-clients quantmind-cli
+curl -fsSL https://github.com/quantmind/quantmind-clients/releases/latest/download/install.sh | sh
 ```
 
-From a clone of the repository, `make rs-install` does the same.
+On Windows, in PowerShell:
+
+```powershell
+irm https://github.com/quantmind/quantmind-clients/releases/latest/download/install.ps1 | iex
+```
+
+The script installs `qm` in `~/.local/bin`, or in `%LOCALAPPDATA%\Programs\qm` on
+Windows. Set `QM_INSTALL_DIR` to install it in another folder.
+
+`qm update` updates it to the latest release. Both check the SHA-256 checksum of the
+program they download.
+
+With [Rust](https://rustup.rs) 1.88 or later, `cargo install quantmind-cli --locked`
+builds `qm` from the source. The same command updates it.
 
 ## Log in
 
