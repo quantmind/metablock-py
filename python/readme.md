@@ -77,8 +77,8 @@ logs = await cli.apps.logs(apps[0].id, limit=50)
 The client exposes these managers: `cli.spaces`, `cli.blocks`, `cli.orgs`,
 `cli.extensions`, `cli.org_extensions`, `cli.user`, `cli.servers`, `cli.apps`,
 `cli.deployments`, `cli.peerings`, `cli.file_systems`, `cli.instance_types`,
-`cli.dashboards`, `cli.ai`, `cli.accounts`, `cli.providers`, `cli.countries` and
-`cli.photos`.
+`cli.dashboards`, `cli.ai`, `cli.accounts`, `cli.providers`, `cli.countries`,
+`cli.photos` and `cli.identity`.
 
 The managers follow the API spec committed as `specs/metablock.json`. The `schema`
 workflow downloads the spec every day and, when it changed, opens a pull

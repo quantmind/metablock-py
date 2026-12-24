@@ -4,11 +4,9 @@ use crate::Quantmind;
 use crate::models::*;
 use metablock::Page;
 use metablock::Result;
-use metablock::Upload;
 use metablock::client::Body;
 use metablock::client::segment;
 use reqwest::Method;
-use reqwest::multipart::Form;
 use serde_json::Map;
 use serde_json::Value;
 use std::fmt::Display;
@@ -31,140 +29,6 @@ impl Quantmind {
                 &format!("/watchlists/{}/items", segment(watchlist_id)),
                 &[],
                 Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Approve a command line login
-    ///
-    /// Approve the login of a command line tool as the authenticated user.
-    ///
-    /// The tool creates a random secret, the code verifier, and keeps it. It sends the
-    /// user to a web page with the SHA-256 hash of the verifier, the code challenge,
-    /// and the page calls this endpoint when the user approves the login.
-    ///
-    /// The response has a code, which the page gives back to the tool. The tool sends
-    /// the code and the verifier to `POST /identity/login` and gets an API token. The
-    /// code is valid for 5 minutes and can be used once.
-    ///
-    /// `tags` are the tags of the token, so the user can recognise it in the token
-    /// list.
-    ///
-    /// `POST /user/logins`
-    pub async fn approve_user_login(&self, body: &LoginApproval) -> Result<LoginCode> {
-        let response = self
-            .client
-            .request(Method::POST, "/user/logins", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Create an account
-    ///
-    /// Create an account of the organization with a provider
-    ///
-    /// `POST /accounts`
-    pub async fn create_account(&self, body: &AccountCreate) -> Result<Account> {
-        let response = self
-            .client
-            .request(Method::POST, "/accounts", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Create a new organization
-    ///
-    /// Create a new Organization
-    ///
-    /// `POST /orgs`
-    pub async fn create_org(&self, body: &CreateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(Method::POST, "/orgs", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Create an organization app
-    ///
-    /// Create an app of the Organization with one of its roles. An app is a member which authenticates with its identities only, it cannot log in.
-    ///
-    /// `POST /orgs/{org_id_or_name}/apps`
-    pub async fn create_org_app(
-        &self,
-        org_id_or_name: impl Display,
-        body: &CreateOrgApp,
-    ) -> Result<OrgApp> {
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!("/orgs/{}/apps", segment(org_id_or_name)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Add an identity to an organization app
-    ///
-    /// Add an identity to an app of the Organization. The app authenticates with the tokens the identity provider issues for the subject, which must match the subject of the tokens exactly. An identity belongs to one app only.
-    ///
-    /// `POST /orgs/{org_id_or_name}/apps/{app_id}/identities`
-    pub async fn create_org_app_identity(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-        body: &CreateAppIdentity,
-    ) -> Result<AppIdentity> {
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!(
-                    "/orgs/{}/apps/{}/identities",
-                    segment(org_id_or_name),
-                    segment(app_id)
-                ),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Issue a token for an organization app
-    ///
-    /// Issue a token for an app of the Organization, which the app exchanges for a
-    /// session. A developer uses it to run an app, such as a trading bot, on their own
-    /// machine.
-    ///
-    /// The app must have an identity with provider `metablock` and its own ID as the
-    /// subject. The request is answered with 409 when the app has no such identity.
-    ///
-    /// The token expires after 5 minutes, so a program running for longer asks for a
-    /// new one before every exchange. Whoever holds the token acts as the app, with
-    /// all the roles of the app.
-    ///
-    /// `POST /orgs/{org_id_or_name}/apps/{app_id}/token`
-    pub async fn create_org_app_token(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-    ) -> Result<AppToken> {
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!(
-                    "/orgs/{}/apps/{}/token",
-                    segment(org_id_or_name),
-                    segment(app_id)
-                ),
-                &[],
-                Body::Empty,
             )
             .await?;
         response.json()
@@ -244,54 +108,6 @@ impl Quantmind {
         response.json()
     }
 
-    /// Delete an organization app
-    ///
-    /// Delete an app of the Organization. The app can no longer authenticate, and the sessions it holds end.
-    ///
-    /// `DELETE /orgs/{org_id_or_name}/apps/{app_id}`
-    pub async fn delete_org_app(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-    ) -> Result<()> {
-        self.client
-            .request(
-                Method::DELETE,
-                &format!("/orgs/{}/apps/{}", segment(org_id_or_name), segment(app_id)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        Ok(())
-    }
-
-    /// Remove an identity of an organization app
-    ///
-    /// Remove an identity of an app of the Organization. The app can no longer authenticate as that identity.
-    ///
-    /// `DELETE /orgs/{org_id_or_name}/apps/{app_id}/identities/{identity_id}`
-    pub async fn delete_org_app_identity(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-        identity_id: impl Display,
-    ) -> Result<()> {
-        self.client
-            .request(
-                Method::DELETE,
-                &format!(
-                    "/orgs/{}/apps/{}/identities/{}",
-                    segment(org_id_or_name),
-                    segment(app_id),
-                    segment(identity_id)
-                ),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        Ok(())
-    }
-
     /// Delete a strategy
     ///
     /// Delete the strategy with all its versions, and return it at its
@@ -309,94 +125,6 @@ impl Quantmind {
             )
             .await?;
         response.json()
-    }
-
-    /// Exchange an identity token for a session
-    ///
-    /// An app of an organization signs in with a token that an identity provider
-    /// issues to the workload running it, and gets a session back. The app stores no
-    /// credential of its own.
-    ///
-    /// The token is one of:
-    ///
-    /// - a web identity token of an AWS IAM role, from `sts:GetWebIdentityToken`
-    /// - a service account token of the Kubernetes cluster
-    /// - an OpenID Connect token of a GitHub Actions workflow
-    /// - a token this API issues for the app to a member of the organization
-    ///
-    /// The token must be issued for the audience `api.metablock.io` and must not have
-    /// expired. Its subject must be an identity of an active app, which an
-    /// administrator of the organization adds to the app. The response carries the
-    /// session of that app, which lasts one hour. The app exchanges a new token before
-    /// the session expires.
-    ///
-    /// The request is answered with 401 when the token is not valid, comes from a
-    /// provider the API does not accept, or no app has its subject as an identity.
-    ///
-    /// `POST /identity/token`
-    pub async fn exchange_identity_token(&self, body: &IdentityToken) -> Result<JWT> {
-        let response = self
-            .client
-            .request(Method::POST, "/identity/token", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Exchange a login code for an API token
-    ///
-    /// A command line tool gets an API token with the code of a login the user
-    /// approved in the browser.
-    ///
-    /// `code` is the code returned when the login was approved, and `code_verifier` is
-    /// the secret whose hash was sent with the approval. The code is valid for 5
-    /// minutes and can be used once: a refused request uses it too, and the user has to
-    /// log in again.
-    ///
-    /// The token carries the same identity, and therefore the same permissions, as the
-    /// user who approved the login. It expires after the `login_days` of the
-    /// organizations of the user, the shortest one when there is more than one, and
-    /// never lasts more than 14 days.
-    ///
-    /// This is the only response where the key of the token appears in full.
-    ///
-    /// `POST /identity/login`
-    pub async fn exchange_login_code(&self, body: &LoginCodeExchange) -> Result<ApiToken> {
-        let response = self
-            .client
-            .request(Method::POST, "/identity/login", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
-    /// Get an account
-    ///
-    /// Retrieve an account of the organization by id
-    ///
-    /// `GET /accounts/{account_id}`
-    pub async fn get_account(&self, account_id: impl Display) -> Result<Account> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/accounts/{}", segment(account_id)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// List accounts
-    ///
-    /// Retrieve the accounts of the organization, ordered by id
-    ///
-    /// `GET /accounts`
-    pub async fn get_accounts(&self, query: &GetAccountsQuery) -> Result<Page<Account>> {
-        let response = self
-            .client
-            .request(Method::GET, "/accounts", &query.pairs(), Body::Empty)
-            .await?;
-        response.page()
     }
 
     /// Get an exchange
@@ -442,134 +170,6 @@ impl Quantmind {
             .request(Method::GET, "/figi", &query.pairs(), Body::Empty)
             .await?;
         response.json()
-    }
-
-    /// Read an invitation by its token
-    ///
-    /// Read the invitation carried by the link in the invitation email, so the page it opens can name the organization and the address it was sent to before the user answers it. No authentication is required: the token is the secret the invitee received, so whoever holds it already knows what the invitation says, and a visitor who is not logged in is told which address to log in with.
-    ///
-    /// `GET /invites/{token}`
-    pub async fn get_invite(&self, token: impl Display) -> Result<OrgInvite> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/invites/{}", segment(token)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Get an organization
-    ///
-    /// Retrieve an Organization by name or id
-    ///
-    /// `GET /orgs/{org_id_or_name}`
-    pub async fn get_org(&self, org_id_or_name: impl Display) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Retrieve an organization app
-    ///
-    /// Retrieve an app of the Organization, with the roles it holds.
-    ///
-    /// `GET /orgs/{org_id_or_name}/apps/{app_id}`
-    pub async fn get_org_app(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-    ) -> Result<OrgApp> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}/apps/{}", segment(org_id_or_name), segment(app_id)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Retrieve the identities of an organization app
-    ///
-    /// Retrieve the identities an app of the Organization authenticates as, oldest first.
-    ///
-    /// `GET /orgs/{org_id_or_name}/apps/{app_id}/identities`
-    pub async fn get_org_app_identities(
-        &self,
-        org_id_or_name: impl Display,
-        app_id: impl Display,
-    ) -> Result<Vec<AppIdentity>> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!(
-                    "/orgs/{}/apps/{}/identities",
-                    segment(org_id_or_name),
-                    segment(app_id)
-                ),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Retrieve organization apps
-    ///
-    /// Retrieve the apps of an Organization, the members which authenticate with their identities only, with the roles each of them holds. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.
-    ///
-    /// `GET /orgs/{org_id_or_name}/apps`
-    pub async fn get_org_apps(
-        &self,
-        org_id_or_name: impl Display,
-        query: &GetOrgAppsQuery,
-    ) -> Result<Page<OrgApp>> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}/apps", segment(org_id_or_name)),
-                &query.pairs(),
-                Body::Empty,
-            )
-            .await?;
-        response.page()
-    }
-
-    /// Retrieve organization members
-    ///
-    /// Retrieve the members of an Organization, the people holding at least one of its roles, with the roles each of them holds. The apps of the Organization are listed by its apps. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.
-    ///
-    /// `GET /orgs/{org_id_or_name}/members`
-    pub async fn get_org_members(
-        &self,
-        org_id_or_name: impl Display,
-        query: &GetOrgMembersQuery,
-    ) -> Result<Page<OrgMember>> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}/members", segment(org_id_or_name)),
-                &query.pairs(),
-                Body::Empty,
-            )
-            .await?;
-        response.page()
     }
 
     /// Get an organization role
@@ -746,26 +346,6 @@ impl Quantmind {
         response.json()
     }
 
-    /// User organizations
-    ///
-    /// List the organizations the authenticated user is a member of.
-    ///
-    /// Each entry carries the organization, the identity of the membership, and the
-    /// roles the user holds in it, so this endpoint is how a client learns which
-    /// organizations it can offer.
-    ///
-    /// The roles come back as names only. What each of them actually grants is a
-    /// separate question, answered by `GET /user/orgs/{org_id_or_name}/permissions`.
-    ///
-    /// `GET /user/orgs`
-    pub async fn get_user_orgs(&self) -> Result<Vec<OrgMember>> {
-        let response = self
-            .client
-            .request(Method::GET, "/user/orgs", &[], Body::Empty)
-            .await?;
-        response.json()
-    }
-
     /// Get a watchlist
     ///
     /// `GET /watchlists/{watchlist_id}`
@@ -848,46 +428,6 @@ impl Quantmind {
         response.page()
     }
 
-    /// Update an account
-    ///
-    /// Update an account of the organization by id
-    ///
-    /// `PATCH /accounts/{account_id}`
-    pub async fn update_account(
-        &self,
-        account_id: impl Display,
-        body: &AccountUpdate,
-    ) -> Result<Account> {
-        let response = self
-            .client
-            .request(
-                Method::PATCH,
-                &format!("/accounts/{}", segment(account_id)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Update an organization
-    ///
-    /// Update the details of an Organization. The short name cannot be changed, organizations are referenced by name, and the status is managed by the admin API.
-    ///
-    /// `PATCH /orgs/{org_id_or_name}`
-    pub async fn update_org(&self, org_id_or_name: impl Display, body: &UpdateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::PATCH,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Update an organization role
     ///
     /// Update the description and the permissions of a role. The role name cannot be changed, and the owner role cannot be updated.
@@ -933,26 +473,6 @@ impl Quantmind {
                 &format!("/strategies/{}", segment(strategy_id)),
                 &[],
                 Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Upload the organization logo
-    ///
-    /// Upload the image the Organization is displayed by. The image replaces the current logo and is served from the assets host at /u/<logo_id>. It can be at most 1024KB, in one of image/jpeg, image/png, image/svg+xml, image/webp.
-    ///
-    /// `POST /orgs/{org_id_or_name}/logo`
-    pub async fn upload_org_logo(&self, org_id_or_name: impl Display, file: Upload) -> Result<Org> {
-        let mut form = Form::new();
-        form = form.part("file", file.part()?);
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!("/orgs/{}/logo", segment(org_id_or_name)),
-                &[],
-                Body::Form(form),
             )
             .await?;
         response.json()

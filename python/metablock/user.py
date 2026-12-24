@@ -4,7 +4,15 @@ from dataclasses import dataclass
 from typing import Any, ClassVar
 
 from .components import Manager
-from .schema import ApiToken, OrgInvite, OrgMember, OrgPermission, Session, User
+from .schema import (
+    ApiToken,
+    LoginCode,
+    MetablockPermission,
+    OrgInvite,
+    OrgMember,
+    Session,
+    User,
+)
 
 
 @dataclass
@@ -28,10 +36,10 @@ class Users(Manager):
         data = await self.cli.get(f"{self.url}/orgs", **kwargs)
         return [OrgMember(**o) for o in data]
 
-    async def permissions(self, org_id_or_name: str) -> list[OrgPermission]:
+    async def permissions(self, org_id_or_name: str) -> list[MetablockPermission]:
         """Get the permissions of the user in an organization"""
         data = await self.cli.get(f"{self.url}/orgs/{org_id_or_name}/permissions")
-        return [OrgPermission(p) for p in data]
+        return [MetablockPermission(p) for p in data]
 
     async def tokens(self, **kwargs: Any) -> list[ApiToken]:
         """List the user API tokens"""
@@ -46,6 +54,11 @@ class Users(Manager):
     async def delete_token(self, token_id: str) -> None:
         """Delete one of the user API tokens"""
         await self.cli.delete(f"{self.url}/tokens/{token_id}")
+
+    async def approve_login(self, **data: Any) -> LoginCode:
+        """Approve a command line login"""
+        payload = await self.cli.post(f"{self.url}/logins", json=data)
+        return LoginCode(**payload)
 
     async def sessions(self) -> list[Session]:
         """List the user sessions"""
@@ -63,7 +76,7 @@ class Users(Manager):
 
     async def get_invite(self, token: str) -> OrgInvite:
         """Read an invitation by its token"""
-        data = await self.cli.get(f"{self.url}/invites/{token}")
+        data = await self.cli.get(f"{self.cli.url}/invites/{token}")
         return OrgInvite(**data)
 
     async def accept_invite(self, token: str) -> OrgInvite:

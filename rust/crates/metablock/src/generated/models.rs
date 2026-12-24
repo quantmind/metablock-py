@@ -27,6 +27,13 @@ pub struct Account {
     /// When the account was created
     #[serde(deserialize_with = "crate::serde_util::datetime::required")]
     pub created_at: DateTime<Utc>,
+    /// Version of the account, raised by every change to the account or to its api keys
+    #[serde(default = "default_account_version")]
+    pub version: i64,
+}
+
+fn default_account_version() -> i64 {
+    1
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -196,6 +203,37 @@ impl AccountUpdate {
     pub fn status(mut self, status: Option<AccountStatus>) -> Self {
         self.status = Some(status);
         self
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AclConfig {
+    /// Groups allowed to call the route
+    pub allow: Vec<String>,
+}
+
+impl AclConfig {
+    /// Create it from the required fields
+    pub fn new(allow: Vec<String>) -> Self {
+        Self { allow: allow }
+    }
+}
+
+/// The route allows only the users in one of the groups
+///
+/// It goes with a plugin authenticating the user, `key-auth` or `jwt`.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AclPlugin {
+    /// The groups allowed
+    pub config: AclConfig,
+}
+
+impl AclPlugin {
+    /// Create it from the required fields
+    pub fn new(config: AclConfig) -> Self {
+        Self { config: config }
     }
 }
 
@@ -702,6 +740,20 @@ impl AppDeploymentCreate {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AppIdentity {
+    /// Identity provider issuing the tokens of the identity
+    pub provider: IdentityProvider,
+    /// Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository. For the `metablock` provider it is the ID of the app
+    pub subject: String,
+    /// Identity unique ID
+    pub id: String,
+    /// When the identity was added
+    #[serde(deserialize_with = "crate::serde_util::datetime::required")]
+    pub created: DateTime<Utc>,
+}
+
 /// A job started from a job application, as long as the server knows it
 ///
 /// A job is known while it runs and for about an hour after it stops. After
@@ -929,6 +981,16 @@ impl std::fmt::Display for AppState {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct AppToken {
+    /// Token the app exchanges for a session
+    pub token: String,
+    /// When the token expires
+    #[serde(deserialize_with = "crate::serde_util::datetime::required")]
+    pub expires: DateTime<Utc>,
+}
+
 /// CPU architecture of the machines of a server
 ///
 /// A server running both launches whichever machine has capacity, so the
@@ -992,7 +1054,7 @@ pub struct Block {
     pub root: bool,
     /// Should the block use CDN?
     pub use_cdn: bool,
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     #[serde(default)]
     pub acme: bool,
     /// Who can reach the pages served by the block
@@ -1074,7 +1136,7 @@ pub struct BlockCreate {
     /// Should the block use CDN?
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub use_cdn: Option<bool>,
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acme: Option<bool>,
     /// Who can reach the pages served by the block
@@ -1128,7 +1190,7 @@ impl BlockCreate {
         self
     }
 
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     pub fn acme(mut self, acme: bool) -> Self {
         self.acme = Some(acme);
         self
@@ -1185,7 +1247,7 @@ pub struct BlockEntry {
     pub root: bool,
     /// Should the block use CDN?
     pub use_cdn: bool,
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     #[serde(default)]
     pub acme: bool,
     /// Who can reach the pages served by the block
@@ -1232,7 +1294,7 @@ pub struct BlockUpdate {
     /// Should the block use CDN?
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub use_cdn: Option<bool>,
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub acme: Option<bool>,
     /// Who can reach the pages served by the block
@@ -1278,7 +1340,7 @@ impl BlockUpdate {
         self
     }
 
-    /// Is the SSL certificate managed by the acme plugin?
+    /// Does the API issue and renew the TLS certificate of the domain?
     pub fn acme(mut self, acme: bool) -> Self {
         self.acme = Some(acme);
         self
@@ -1337,6 +1399,25 @@ pub struct Country {
     pub name: String,
     /// Country official name
     pub official_name: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CreateAppIdentity {
+    /// Identity provider issuing the tokens of the identity
+    pub provider: IdentityProvider,
+    /// Exact subject of the tokens, such as the ARN of an IAM role, a service account or a GitHub repository. For the `metablock` provider it is the ID of the app
+    pub subject: String,
+}
+
+impl CreateAppIdentity {
+    /// Create it from the required fields
+    pub fn new(provider: IdentityProvider, subject: impl Into<String>) -> Self {
+        Self {
+            provider: provider,
+            subject: subject.into(),
+        }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -1462,6 +1543,32 @@ impl CreateOrg {
     /// Website of the organization
     pub fn website(mut self, website: impl Into<String>) -> Self {
         self.website = Some(website.into());
+        self
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct CreateOrgApp {
+    /// Name of the app - must be a slug
+    pub name: String,
+    /// Id or name of the role granted to the app, which is what makes it a member. It must be a role of the organization creating the app.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+}
+
+impl CreateOrgApp {
+    /// Create it from the required fields
+    pub fn new(name: impl Into<String>) -> Self {
+        Self {
+            name: name.into(),
+            role: None,
+        }
+    }
+
+    /// Id or name of the role granted to the app, which is what makes it a member. It must be a role of the organization creating the app.
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = Some(role.into());
         self
     }
 }
@@ -2118,6 +2225,98 @@ impl std::fmt::Display for HttpMethod {
     }
 }
 
+/// The issuer of the tokens an app exchanges for a session
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum IdentityProvider {
+    #[serde(rename = "aws")]
+    Aws,
+    #[serde(rename = "eks")]
+    Eks,
+    #[serde(rename = "github")]
+    Github,
+    #[serde(rename = "metablock")]
+    Metablock,
+    /// A value this version of the client does not know
+    #[serde(untagged)]
+    Other(String),
+}
+
+impl IdentityProvider {
+    /// The value the API uses
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Aws => "aws",
+            Self::Eks => "eks",
+            Self::Github => "github",
+            Self::Metablock => "metablock",
+            Self::Other(value) => value,
+        }
+    }
+}
+
+impl From<&str> for IdentityProvider {
+    fn from(value: &str) -> Self {
+        match value {
+            "aws" => Self::Aws,
+            "eks" => Self::Eks,
+            "github" => Self::Github,
+            "metablock" => Self::Metablock,
+            _ => Self::Other(value.to_string()),
+        }
+    }
+}
+
+impl std::fmt::Display for IdentityProvider {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct IdentityToken {
+    /// Token an identity provider issued to the workload, for the audience of the API
+    pub token: String,
+}
+
+impl IdentityToken {
+    /// Create it from the required fields
+    pub fn new(token: impl Into<String>) -> Self {
+        Self {
+            token: token.into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InstanceMetrics {
+    /// ID of the machine running the instance
+    pub instance_id: String,
+    /// CPU and memory over time, oldest first
+    pub points: Vec<InstanceMetricsPoint>,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct InstanceMetricsPoint {
+    /// When the CPU and memory were measured
+    #[serde(deserialize_with = "crate::serde_util::datetime::required")]
+    pub time: DateTime<Utc>,
+    /// Percentage of the CPU in use, 100 when every vCPU is busy, empty when not known yet for an instance which just started
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "crate::serde_util::number::option"
+    )]
+    pub cpu_percent: Option<f64>,
+    /// Memory in use
+    pub memory_used_bytes: i64,
+    /// Memory of the instance
+    pub memory_total_bytes: i64,
+}
+
 /// Size and shape of the machines running in a server
 ///
 /// The `general` family is balanced, `compute` gives more processing power
@@ -2259,6 +2458,15 @@ impl std::fmt::Display for InviteStatus {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JWT {
+    /// JSON Web Token
+    pub jwt: String,
+    /// User information
+    pub user: User,
+}
+
 /// Lifecycle state of a job started from a job application
 ///
 /// A job is ``pending`` while its replica is being placed and started, and
@@ -2318,6 +2526,315 @@ impl From<&str> for JobState {
 }
 
 impl std::fmt::Display for JobState {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JwtConfig {
+    /// Cookies the session token is read from
+    pub cookie_names: Vec<String>,
+}
+
+impl JwtConfig {
+    /// Create it from the required fields
+    pub fn new(cookie_names: Vec<String>) -> Self {
+        Self {
+            cookie_names: cookie_names,
+        }
+    }
+}
+
+/// The route asks for the session token of a user, read from a cookie
+///
+/// A route with `key-auth` too takes the API key or the session token, either
+/// one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct JwtPlugin {
+    /// Where the session token is read from
+    pub config: JwtConfig,
+}
+
+impl JwtPlugin {
+    /// Create it from the required fields
+    pub fn new(config: JwtConfig) -> Self {
+        Self { config: config }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct KeyAuthConfig {
+    /// Headers the API key is read from, the first one present wins
+    pub key_names: Vec<String>,
+    /// Remove the API key from the request sent to the upstream
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hide_credentials: Option<bool>,
+}
+
+impl KeyAuthConfig {
+    /// Create it from the required fields
+    pub fn new(key_names: Vec<String>) -> Self {
+        Self {
+            key_names: key_names,
+            hide_credentials: None,
+        }
+    }
+
+    /// Remove the API key from the request sent to the upstream
+    pub fn hide_credentials(mut self, hide_credentials: bool) -> Self {
+        self.hide_credentials = Some(hide_credentials);
+        self
+    }
+}
+
+/// The route asks for the API key of a user
+///
+/// A route with `jwt` too takes the API key or the session token, either one.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct KeyAuthPlugin {
+    /// Where the API key is read from
+    pub config: KeyAuthConfig,
+}
+
+impl KeyAuthPlugin {
+    /// Create it from the required fields
+    pub fn new(config: KeyAuthConfig) -> Self {
+        Self { config: config }
+    }
+}
+
+/// A command line login the user approves
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginApproval {
+    /// SHA-256 hash of the code verifier, encoded in base64url without padding
+    pub code_challenge: String,
+    /// List of tags given to the token the login creates
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tags: Option<Vec<String>>,
+}
+
+impl LoginApproval {
+    /// Create it from the required fields
+    pub fn new(code_challenge: impl Into<String>) -> Self {
+        Self {
+            code_challenge: code_challenge.into(),
+            tags: None,
+        }
+    }
+
+    /// List of tags given to the token the login creates
+    pub fn tags(mut self, tags: Vec<String>) -> Self {
+        self.tags = Some(tags);
+        self
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginCode {
+    /// Code to exchange for an API token, valid once
+    pub code: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LoginCodeExchange {
+    /// Code to exchange for an API token, valid once
+    pub code: String,
+    /// Random secret whose hash was sent when the login was approved
+    pub code_verifier: String,
+}
+
+impl LoginCodeExchange {
+    /// Create it from the required fields
+    pub fn new(code: impl Into<String>, code_verifier: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            code_verifier: code_verifier.into(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum MetablockPermission {
+    #[serde(rename = "full_permission")]
+    FullPermission,
+    #[serde(rename = "org_update")]
+    OrgUpdate,
+    #[serde(rename = "org_logo_update")]
+    OrgLogoUpdate,
+    #[serde(rename = "org_members_read")]
+    OrgMembersRead,
+    #[serde(rename = "org_invites_read")]
+    OrgInvitesRead,
+    #[serde(rename = "org_invites_create")]
+    OrgInvitesCreate,
+    #[serde(rename = "org_invites_delete")]
+    OrgInvitesDelete,
+    #[serde(rename = "org_roles_create")]
+    OrgRolesCreate,
+    #[serde(rename = "org_roles_read")]
+    OrgRolesRead,
+    #[serde(rename = "org_roles_update")]
+    OrgRolesUpdate,
+    #[serde(rename = "org_roles_delete")]
+    OrgRolesDelete,
+    #[serde(rename = "org_apps_read")]
+    OrgAppsRead,
+    #[serde(rename = "org_apps_create")]
+    OrgAppsCreate,
+    #[serde(rename = "org_apps_delete")]
+    OrgAppsDelete,
+    #[serde(rename = "org_app_identities_read")]
+    OrgAppIdentitiesRead,
+    #[serde(rename = "org_app_identities_create")]
+    OrgAppIdentitiesCreate,
+    #[serde(rename = "org_app_identities_delete")]
+    OrgAppIdentitiesDelete,
+    #[serde(rename = "org_app_token_create")]
+    OrgAppTokenCreate,
+    #[serde(rename = "space_create")]
+    SpaceCreate,
+    #[serde(rename = "space_read")]
+    SpaceRead,
+    #[serde(rename = "space_update")]
+    SpaceUpdate,
+    #[serde(rename = "space_delete")]
+    SpaceDelete,
+    #[serde(rename = "blocks_create")]
+    BlocksCreate,
+    #[serde(rename = "blocks_read")]
+    BlocksRead,
+    #[serde(rename = "blocks_update")]
+    BlocksUpdate,
+    #[serde(rename = "blocks_delete")]
+    BlocksDelete,
+    #[serde(rename = "blocks_certificate_read")]
+    BlocksCertificateRead,
+    #[serde(rename = "deployments_create")]
+    DeploymentsCreate,
+    #[serde(rename = "deployments_read")]
+    DeploymentsRead,
+    #[serde(rename = "servers_create")]
+    ServersCreate,
+    #[serde(rename = "servers_read")]
+    ServersRead,
+    #[serde(rename = "servers_update")]
+    ServersUpdate,
+    #[serde(rename = "servers_delete")]
+    ServersDelete,
+    #[serde(rename = "server_apps_create")]
+    ServerAppsCreate,
+    #[serde(rename = "server_apps_read")]
+    ServerAppsRead,
+    #[serde(rename = "server_apps_update")]
+    ServerAppsUpdate,
+    #[serde(rename = "server_app_deployments_create")]
+    ServerAppDeploymentsCreate,
+    /// A value this version of the client does not know
+    #[serde(untagged)]
+    Other(String),
+}
+
+impl MetablockPermission {
+    /// The value the API uses
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::FullPermission => "full_permission",
+            Self::OrgUpdate => "org_update",
+            Self::OrgLogoUpdate => "org_logo_update",
+            Self::OrgMembersRead => "org_members_read",
+            Self::OrgInvitesRead => "org_invites_read",
+            Self::OrgInvitesCreate => "org_invites_create",
+            Self::OrgInvitesDelete => "org_invites_delete",
+            Self::OrgRolesCreate => "org_roles_create",
+            Self::OrgRolesRead => "org_roles_read",
+            Self::OrgRolesUpdate => "org_roles_update",
+            Self::OrgRolesDelete => "org_roles_delete",
+            Self::OrgAppsRead => "org_apps_read",
+            Self::OrgAppsCreate => "org_apps_create",
+            Self::OrgAppsDelete => "org_apps_delete",
+            Self::OrgAppIdentitiesRead => "org_app_identities_read",
+            Self::OrgAppIdentitiesCreate => "org_app_identities_create",
+            Self::OrgAppIdentitiesDelete => "org_app_identities_delete",
+            Self::OrgAppTokenCreate => "org_app_token_create",
+            Self::SpaceCreate => "space_create",
+            Self::SpaceRead => "space_read",
+            Self::SpaceUpdate => "space_update",
+            Self::SpaceDelete => "space_delete",
+            Self::BlocksCreate => "blocks_create",
+            Self::BlocksRead => "blocks_read",
+            Self::BlocksUpdate => "blocks_update",
+            Self::BlocksDelete => "blocks_delete",
+            Self::BlocksCertificateRead => "blocks_certificate_read",
+            Self::DeploymentsCreate => "deployments_create",
+            Self::DeploymentsRead => "deployments_read",
+            Self::ServersCreate => "servers_create",
+            Self::ServersRead => "servers_read",
+            Self::ServersUpdate => "servers_update",
+            Self::ServersDelete => "servers_delete",
+            Self::ServerAppsCreate => "server_apps_create",
+            Self::ServerAppsRead => "server_apps_read",
+            Self::ServerAppsUpdate => "server_apps_update",
+            Self::ServerAppDeploymentsCreate => "server_app_deployments_create",
+            Self::Other(value) => value,
+        }
+    }
+}
+
+impl From<&str> for MetablockPermission {
+    fn from(value: &str) -> Self {
+        match value {
+            "full_permission" => Self::FullPermission,
+            "org_update" => Self::OrgUpdate,
+            "org_logo_update" => Self::OrgLogoUpdate,
+            "org_members_read" => Self::OrgMembersRead,
+            "org_invites_read" => Self::OrgInvitesRead,
+            "org_invites_create" => Self::OrgInvitesCreate,
+            "org_invites_delete" => Self::OrgInvitesDelete,
+            "org_roles_create" => Self::OrgRolesCreate,
+            "org_roles_read" => Self::OrgRolesRead,
+            "org_roles_update" => Self::OrgRolesUpdate,
+            "org_roles_delete" => Self::OrgRolesDelete,
+            "org_apps_read" => Self::OrgAppsRead,
+            "org_apps_create" => Self::OrgAppsCreate,
+            "org_apps_delete" => Self::OrgAppsDelete,
+            "org_app_identities_read" => Self::OrgAppIdentitiesRead,
+            "org_app_identities_create" => Self::OrgAppIdentitiesCreate,
+            "org_app_identities_delete" => Self::OrgAppIdentitiesDelete,
+            "org_app_token_create" => Self::OrgAppTokenCreate,
+            "space_create" => Self::SpaceCreate,
+            "space_read" => Self::SpaceRead,
+            "space_update" => Self::SpaceUpdate,
+            "space_delete" => Self::SpaceDelete,
+            "blocks_create" => Self::BlocksCreate,
+            "blocks_read" => Self::BlocksRead,
+            "blocks_update" => Self::BlocksUpdate,
+            "blocks_delete" => Self::BlocksDelete,
+            "blocks_certificate_read" => Self::BlocksCertificateRead,
+            "deployments_create" => Self::DeploymentsCreate,
+            "deployments_read" => Self::DeploymentsRead,
+            "servers_create" => Self::ServersCreate,
+            "servers_read" => Self::ServersRead,
+            "servers_update" => Self::ServersUpdate,
+            "servers_delete" => Self::ServersDelete,
+            "server_apps_create" => Self::ServerAppsCreate,
+            "server_apps_read" => Self::ServerAppsRead,
+            "server_apps_update" => Self::ServerAppsUpdate,
+            "server_app_deployments_create" => Self::ServerAppDeploymentsCreate,
+            _ => Self::Other(value.to_string()),
+        }
+    }
+}
+
+impl std::fmt::Display for MetablockPermission {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
@@ -2459,10 +2976,33 @@ pub struct Org {
     /// Id of the asset holding the organization logo
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub logo_id: Option<i64>,
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    #[serde(default = "default_org_login_days")]
+    pub login_days: i64,
 }
 
 fn default_org_status() -> AccountStatus {
     AccountStatus::from("active")
+}
+
+fn default_org_login_days() -> i64 {
+    14
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct OrgApp {
+    /// App unique ID
+    pub app_id: String,
+    /// ID of the organization managing the app
+    pub org_id: String,
+    /// Name of the app
+    pub name: String,
+    /// Status of the app account
+    pub status: AccountStatus,
+    /// Roles of the organization the app holds
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub roles: Option<Vec<String>>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2539,6 +3079,9 @@ pub struct OrgMember {
     /// Organization email address
     #[serde(default)]
     pub org_email: String,
+    /// Id of the asset holding the organization logo
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub org_logo_id: Option<i64>,
     /// List of roles
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roles: Option<Vec<String>>,
@@ -2546,85 +3089,6 @@ pub struct OrgMember {
 
 fn default_org_member_status() -> AccountStatus {
     AccountStatus::from("unspecified")
-}
-
-/// Permissions granted by the organization endpoints
-///
-/// The default namespace of the orgs extension, for applications which do not
-/// declare one of their own.
-#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
-#[non_exhaustive]
-pub enum OrgPermission {
-    #[serde(rename = "full_permission")]
-    FullPermission,
-    #[serde(rename = "org_update")]
-    OrgUpdate,
-    #[serde(rename = "org_logo_update")]
-    OrgLogoUpdate,
-    #[serde(rename = "org_members_read")]
-    OrgMembersRead,
-    #[serde(rename = "org_invites_read")]
-    OrgInvitesRead,
-    #[serde(rename = "org_invites_create")]
-    OrgInvitesCreate,
-    #[serde(rename = "org_invites_delete")]
-    OrgInvitesDelete,
-    #[serde(rename = "org_roles_create")]
-    OrgRolesCreate,
-    #[serde(rename = "org_roles_read")]
-    OrgRolesRead,
-    #[serde(rename = "org_roles_update")]
-    OrgRolesUpdate,
-    #[serde(rename = "org_roles_delete")]
-    OrgRolesDelete,
-    /// A value this version of the client does not know
-    #[serde(untagged)]
-    Other(String),
-}
-
-impl OrgPermission {
-    /// The value the API uses
-    pub fn as_str(&self) -> &str {
-        match self {
-            Self::FullPermission => "full_permission",
-            Self::OrgUpdate => "org_update",
-            Self::OrgLogoUpdate => "org_logo_update",
-            Self::OrgMembersRead => "org_members_read",
-            Self::OrgInvitesRead => "org_invites_read",
-            Self::OrgInvitesCreate => "org_invites_create",
-            Self::OrgInvitesDelete => "org_invites_delete",
-            Self::OrgRolesCreate => "org_roles_create",
-            Self::OrgRolesRead => "org_roles_read",
-            Self::OrgRolesUpdate => "org_roles_update",
-            Self::OrgRolesDelete => "org_roles_delete",
-            Self::Other(value) => value,
-        }
-    }
-}
-
-impl From<&str> for OrgPermission {
-    fn from(value: &str) -> Self {
-        match value {
-            "full_permission" => Self::FullPermission,
-            "org_update" => Self::OrgUpdate,
-            "org_logo_update" => Self::OrgLogoUpdate,
-            "org_members_read" => Self::OrgMembersRead,
-            "org_invites_read" => Self::OrgInvitesRead,
-            "org_invites_create" => Self::OrgInvitesCreate,
-            "org_invites_delete" => Self::OrgInvitesDelete,
-            "org_roles_create" => Self::OrgRolesCreate,
-            "org_roles_read" => Self::OrgRolesRead,
-            "org_roles_update" => Self::OrgRolesUpdate,
-            "org_roles_delete" => Self::OrgRolesDelete,
-            _ => Self::Other(value.to_string()),
-        }
-    }
-}
-
-impl std::fmt::Display for OrgPermission {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(self.as_str())
-    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -2635,7 +3099,7 @@ pub struct OrgRole {
     pub description: String,
     /// List of permissions for this role
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub permissions: Option<Vec<OrgPermission>>,
+    pub permissions: Option<Vec<MetablockPermission>>,
     /// Role name - must be a slug, unique within the organization
     pub name: String,
     /// Role unique ID
@@ -2882,6 +3346,57 @@ pub struct PublicAiTool {
     pub description: String,
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RedirectConfig {
+    /// URL the requests are redirected to
+    pub location: String,
+    /// HTTP status of the redirect
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status_code: Option<i64>,
+    /// Append the path and the query of the request to the URL
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_incoming_path: Option<bool>,
+}
+
+impl RedirectConfig {
+    /// Create it from the required fields
+    pub fn new(location: impl Into<String>) -> Self {
+        Self {
+            location: location.into(),
+            status_code: None,
+            keep_incoming_path: None,
+        }
+    }
+
+    /// HTTP status of the redirect
+    pub fn status_code(mut self, status_code: i64) -> Self {
+        self.status_code = Some(status_code);
+        self
+    }
+
+    /// Append the path and the query of the request to the URL
+    pub fn keep_incoming_path(mut self, keep_incoming_path: bool) -> Self {
+        self.keep_incoming_path = Some(keep_incoming_path);
+        self
+    }
+}
+
+/// The route redirects every request to another URL
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct RedirectPlugin {
+    /// Where the requests go
+    pub config: RedirectConfig,
+}
+
+impl RedirectPlugin {
+    /// Create it from the required fields
+    pub fn new(config: RedirectConfig) -> Self {
+        Self { config: config }
+    }
+}
+
 /// Credentials for a registry which does not serve the image publicly
 ///
 /// They are held for the application to be pulled with and never read back
@@ -2912,7 +3427,7 @@ pub struct Role {
     pub description: Option<String>,
     /// List of permissions for this role
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub permissions: Option<Vec<OrgPermission>>,
+    pub permissions: Option<Vec<MetablockPermission>>,
     /// Role name - must be a slug, unique within the organization
     pub name: String,
 }
@@ -2934,7 +3449,7 @@ impl Role {
     }
 
     /// List of permissions for this role
-    pub fn permissions(mut self, permissions: Vec<OrgPermission>) -> Self {
+    pub fn permissions(mut self, permissions: Vec<MetablockPermission>) -> Self {
         self.permissions = Some(permissions);
         self
     }
@@ -2959,7 +3474,7 @@ pub struct Route {
     pub protocols: Option<Vec<String>>,
     /// List of plugins for the route
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub plugins: Option<Vec<Map<String, Value>>>,
+    pub plugins: Option<Vec<AnyPlugin>>,
     /// An optional set of strings
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
@@ -3019,7 +3534,7 @@ impl Route {
     }
 
     /// List of plugins for the route
-    pub fn plugins(mut self, plugins: Vec<Map<String, Value>>) -> Self {
+    pub fn plugins(mut self, plugins: Vec<AnyPlugin>) -> Self {
         self.plugins = Some(plugins);
         self
     }
@@ -3068,7 +3583,7 @@ pub struct RouteDetails {
     pub protocols: Option<Vec<String>>,
     /// List of plugins for the route
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub plugins: Option<Vec<Map<String, Value>>>,
+    pub plugins: Option<Vec<AnyPlugin>>,
     /// An optional set of strings
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
@@ -4203,6 +4718,41 @@ impl SpaceUpdate {
     }
 }
 
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct StripPrefixConfig {
+    /// Start of the paths of the route, removed from the path sent to the upstream
+    pub prefix: String,
+}
+
+impl StripPrefixConfig {
+    /// Create it from the required fields
+    pub fn new(prefix: impl Into<String>) -> Self {
+        Self {
+            prefix: prefix.into(),
+        }
+    }
+}
+
+/// The route sends its requests to the upstream without the prefix of
+/// their path
+///
+/// A request to `<prefix>/v1/orders` reaches the upstream at `/v1/orders`.
+/// Every path of the route starts with the prefix.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct StripPrefixPlugin {
+    /// The prefix removed
+    pub config: StripPrefixConfig,
+}
+
+impl StripPrefixPlugin {
+    /// Create it from the required fields
+    pub fn new(config: StripPrefixConfig) -> Self {
+        Self { config: config }
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct UpdateBlockExtension {
@@ -4253,6 +4803,9 @@ pub struct UpdateOrg {
     /// Website of the organization
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub website: Option<String>,
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub login_days: Option<i64>,
 }
 
 impl UpdateOrg {
@@ -4266,6 +4819,7 @@ impl UpdateOrg {
             country: None,
             address: None,
             website: None,
+            login_days: None,
         }
     }
 
@@ -4310,6 +4864,12 @@ impl UpdateOrg {
         self.website = Some(website.into());
         self
     }
+
+    /// Days a command line login of a member lasts. The shortest among the organizations of the member applies
+    pub fn login_days(mut self, login_days: i64) -> Self {
+        self.login_days = Some(login_days);
+        self
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -4320,7 +4880,7 @@ pub struct UpdateRole {
     pub description: Option<String>,
     /// List of permissions for this role
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub permissions: Option<Vec<OrgPermission>>,
+    pub permissions: Option<Vec<MetablockPermission>>,
 }
 
 impl UpdateRole {
@@ -4339,7 +4899,7 @@ impl UpdateRole {
     }
 
     /// List of permissions for this role
-    pub fn permissions(mut self, permissions: Vec<OrgPermission>) -> Self {
+    pub fn permissions(mut self, permissions: Vec<MetablockPermission>) -> Self {
         self.permissions = Some(permissions);
         self
     }
@@ -4574,6 +5134,26 @@ impl std::fmt::Display for Zone {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(self.as_str())
     }
+}
+
+/// One of several models, by `name`
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "name")]
+#[non_exhaustive]
+pub enum AnyPlugin {
+    #[serde(rename = "acl")]
+    Acl(AclPlugin),
+    #[serde(rename = "jwt")]
+    Jwt(JwtPlugin),
+    #[serde(rename = "key-auth")]
+    KeyAuth(KeyAuthPlugin),
+    #[serde(rename = "redirect")]
+    Redirect(RedirectPlugin),
+    #[serde(rename = "strip-prefix")]
+    StripPrefix(StripPrefixPlugin),
+    /// A model this version of the client does not know
+    #[serde(other)]
+    Unknown,
 }
 
 /// Query parameters of `get_accounts`
@@ -5033,6 +5613,87 @@ impl GetOrgAgentsQuery {
         }
         if let Some(value) = &self.cursor {
             pairs.push(("cursor", value.to_string()));
+        }
+        pairs
+    }
+}
+
+/// Query parameters of `get_org_apps`
+#[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub struct GetOrgAppsQuery {
+    /// Filter by role name
+    pub role: Option<String>,
+    /// Filter by member account status
+    pub status: Option<AccountStatus>,
+    /// Search query
+    pub search: Option<String>,
+    /// Cursor for pagination, use the x-cursor header from the previous response
+    pub cursor: Option<String>,
+    /// Limit the number of results
+    pub limit: Option<i64>,
+}
+
+impl GetOrgAppsQuery {
+    /// Create it from the required fields
+    pub fn new() -> Self {
+        Self {
+            role: None,
+            status: None,
+            search: None,
+            cursor: None,
+            limit: None,
+        }
+    }
+
+    /// Filter by role name
+    pub fn role(mut self, role: impl Into<String>) -> Self {
+        self.role = Some(role.into());
+        self
+    }
+
+    /// Filter by member account status
+    pub fn status(mut self, status: AccountStatus) -> Self {
+        self.status = Some(status);
+        self
+    }
+
+    /// Search query
+    pub fn search(mut self, search: impl Into<String>) -> Self {
+        self.search = Some(search.into());
+        self
+    }
+
+    /// Cursor for pagination, use the x-cursor header from the previous response
+    pub fn cursor(mut self, cursor: impl Into<String>) -> Self {
+        self.cursor = Some(cursor.into());
+        self
+    }
+
+    /// Limit the number of results
+    pub fn limit(mut self, limit: i64) -> Self {
+        self.limit = Some(limit);
+        self
+    }
+}
+
+impl GetOrgAppsQuery {
+    pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
+        let mut pairs = Vec::new();
+        if let Some(value) = &self.role {
+            pairs.push(("role", value.to_string()));
+        }
+        if let Some(value) = &self.status {
+            pairs.push(("status", value.to_string()));
+        }
+        if let Some(value) = &self.search {
+            pairs.push(("search", value.to_string()));
+        }
+        if let Some(value) = &self.cursor {
+            pairs.push(("cursor", value.to_string()));
+        }
+        if let Some(value) = &self.limit {
+            pairs.push(("limit", value.to_string()));
         }
         pairs
     }
@@ -5523,6 +6184,51 @@ impl ListOrgExtensionsQuery {
         }
         if let Some(value) = &self.limit {
             pairs.push(("limit", value.to_string()));
+        }
+        pairs
+    }
+}
+
+/// Query parameters of `list_server_metrics`
+#[derive(Clone, Debug, Default, PartialEq)]
+#[non_exhaustive]
+pub struct ListServerMetricsQuery {
+    /// Start of the metrics, one hour before `end` by default
+    pub start: Option<DateTime<Utc>>,
+    /// End of the metrics, now by default
+    pub end: Option<DateTime<Utc>>,
+}
+
+impl ListServerMetricsQuery {
+    /// Create it from the required fields
+    pub fn new() -> Self {
+        Self {
+            start: None,
+            end: None,
+        }
+    }
+
+    /// Start of the metrics, one hour before `end` by default
+    pub fn start(mut self, start: DateTime<Utc>) -> Self {
+        self.start = Some(start);
+        self
+    }
+
+    /// End of the metrics, now by default
+    pub fn end(mut self, end: DateTime<Utc>) -> Self {
+        self.end = Some(end);
+        self
+    }
+}
+
+impl ListServerMetricsQuery {
+    pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
+        let mut pairs = Vec::new();
+        if let Some(value) = &self.start {
+            pairs.push(("start", value.to_rfc3339()));
+        }
+        if let Some(value) = &self.end {
+            pairs.push(("end", value.to_rfc3339()));
         }
         pairs
     }

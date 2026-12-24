@@ -46,6 +46,14 @@ async def test_server_instances_history(cli: Metablock) -> None:
             assert not instance.terminate_cause
 
 
+async def test_server_metrics(cli: Metablock) -> None:
+    servers = await cli.servers.get_list()
+    if not servers:
+        pytest.skip("organization has no servers")
+    metrics = await cli.servers.metrics(servers[0].id)
+    assert isinstance(metrics, list)
+
+
 async def test_server_apps(cli: Metablock) -> None:
     servers = await cli.servers.get_list()
     if not servers:

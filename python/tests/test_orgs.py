@@ -39,6 +39,27 @@ async def test_org_members(cli: Metablock, org: Org) -> None:
     assert isinstance(members, list)
 
 
+async def test_org_apps(cli: Metablock, org: Org) -> None:
+    apps = await cli.orgs.apps(org.id)
+    assert isinstance(apps, list)
+
+
+async def test_get_org_app(cli: Metablock, org: Org) -> None:
+    apps = await cli.orgs.apps(org.id)
+    if not apps:
+        pytest.skip("organization has no apps")
+    app = await cli.orgs.get_app(org.id, apps[0].app_id)
+    assert app.app_id == apps[0].app_id
+
+
+async def test_org_app_identities(cli: Metablock, org: Org) -> None:
+    apps = await cli.orgs.apps(org.id)
+    if not apps:
+        pytest.skip("organization has no apps")
+    identities = await cli.orgs.app_identities(org.id, apps[0].app_id)
+    assert isinstance(identities, list)
+
+
 async def test_org_invites(cli: Metablock, org: Org) -> None:
     invites = await cli.orgs.invites(org.id)
     assert isinstance(invites, list)

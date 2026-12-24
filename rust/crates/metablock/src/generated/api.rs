@@ -64,19 +64,6 @@ impl Metablock {
         response.json()
     }
 
-    /// Create an account
-    ///
-    /// Create an account of the organization with a provider
-    ///
-    /// `POST /accounts`
-    pub async fn create_account(&self, body: &AccountCreate) -> Result<Account> {
-        let response = self
-            .client
-            .request(Method::POST, "/accounts", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
     /// Create an agent
     ///
     /// Create an agent with its first version, which runs on an enabled model
@@ -289,19 +276,6 @@ impl Metablock {
         response.json()
     }
 
-    /// Create a new organization
-    ///
-    /// Create a new Organization
-    ///
-    /// `POST /orgs`
-    pub async fn create_org(&self, body: &CreateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(Method::POST, "/orgs", &[], Body::json(body)?)
-            .await?;
-        response.json()
-    }
-
     /// Create an organization role
     ///
     /// Create a new role for an Organization
@@ -352,7 +326,20 @@ impl Metablock {
 
     /// Creates a Space
     ///
-    /// Create a new Space owned by the Organization
+    /// Creates a new Space owned by the Organization.
+    ///
+    /// `domain` can be a subdomain, such as `testing.example.com`, even when the
+    /// Organization has another Space with the domain `example.com`.
+    ///
+    /// The request fails with a validation error when:
+    ///
+    /// - another Space has the same `name` or `domain`
+    /// - `domain` is under the domain of a Space of another Organization, or the
+    ///   domain of that Space is under `domain`
+    /// - `domain` is `stage.example.com`, or a name under it, and a Space has the
+    ///   domain `example.com`: these names are the stage addresses of its blocks. The
+    ///   Space `example.com` cannot be created after the other one either
+    /// - `domain` is already the domain of a block
     ///
     /// `POST /spaces`
     pub async fn create_space(&self, body: &SpaceCreate) -> Result<Space> {
@@ -637,37 +624,6 @@ impl Metablock {
         response.json()
     }
 
-    /// Get an account
-    ///
-    /// Retrieve an account of the organization by id
-    ///
-    /// `GET /accounts/{account_id}`
-    pub async fn get_account(&self, account_id: impl Display) -> Result<Account> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/accounts/{}", segment(account_id)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// List accounts
-    ///
-    /// Retrieve the accounts of the organization, ordered by id
-    ///
-    /// `GET /accounts`
-    pub async fn get_accounts(&self, query: &GetAccountsQuery) -> Result<Page<Account>> {
-        let response = self
-            .client
-            .request(Method::GET, "/accounts", &query.pairs(), Body::Empty)
-            .await?;
-        response.page()
-    }
-
     /// Get an agent
     ///
     /// Retrieve an agent the authenticated user can start sessions with, a public agent or one of the organization the request acts within
@@ -924,24 +880,6 @@ impl Metablock {
         response.page()
     }
 
-    /// Get an organization
-    ///
-    /// Retrieve an Organization by name or id
-    ///
-    /// `GET /orgs/{org_id_or_name}`
-    pub async fn get_org(&self, org_id_or_name: impl Display) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Get an agent
     ///
     /// Retrieve an agent with its current version
@@ -991,28 +929,6 @@ impl Metablock {
             )
             .await?;
         response.json()
-    }
-
-    /// Retrieve organization members
-    ///
-    /// Retrieve the members of an Organization, the users holding at least one of its roles, with the roles each of them holds. Pagination is based on a cursor returned in the x-cursor header of the response. Default limit: 250, Max limit: 500. See the pagination API documentation for more details.
-    ///
-    /// `GET /orgs/{org_id_or_name}/members`
-    pub async fn get_org_members(
-        &self,
-        org_id_or_name: impl Display,
-        query: &GetOrgMembersQuery,
-    ) -> Result<Page<OrgMember>> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/orgs/{}/members", segment(org_id_or_name)),
-                &query.pairs(),
-                Body::Empty,
-            )
-            .await?;
-        response.page()
     }
 
     /// Get an organization role
@@ -1195,24 +1111,6 @@ impl Metablock {
         response.json()
     }
 
-    /// Read an invitation by its token
-    ///
-    /// Read the invitation carried by the link in the invitation email, so the page it opens can name the organization and the address it was sent to before the user answers it. No authentication is required: the token is the secret the invitee received, so whoever holds it already knows what the invitation says, and a visitor who is not logged in is told which address to log in with.
-    ///
-    /// `GET /user/invites/{token}`
-    pub async fn get_user_invite(&self, token: impl Display) -> Result<OrgInvite> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/user/invites/{}", segment(token)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Permissions of the authenticated user
     ///
     /// What the authenticated user may do in one of the organizations it belongs to,
@@ -1243,7 +1141,7 @@ impl Metablock {
     pub async fn get_user_org_permissions(
         &self,
         org_id_or_name: impl Display,
-    ) -> Result<Vec<OrgPermission>> {
+    ) -> Result<Vec<MetablockPermission>> {
         let response = self
             .client
             .request(
@@ -1252,26 +1150,6 @@ impl Metablock {
                 &[],
                 Body::Empty,
             )
-            .await?;
-        response.json()
-    }
-
-    /// User organizations
-    ///
-    /// List the organizations the authenticated user is a member of.
-    ///
-    /// Each entry carries the organization, the identity of the membership, and the
-    /// roles the user holds in it, so this endpoint is how a client learns which
-    /// organizations it can offer.
-    ///
-    /// The roles come back as names only. What each of them actually grants is a
-    /// separate question, answered by `GET /user/orgs/{org_id_or_name}/permissions`.
-    ///
-    /// `GET /user/orgs`
-    pub async fn get_user_orgs(&self) -> Result<Vec<OrgMember>> {
-        let response = self
-            .client
-            .request(Method::GET, "/user/orgs", &[], Body::Empty)
             .await?;
         response.json()
     }
@@ -1514,6 +1392,32 @@ impl Metablock {
         response.json()
     }
 
+    /// Read the Server Metrics
+    ///
+    /// Read the CPU and memory in use on each instance of a Server between `start` and `end`. The caller has to be a member of the organization owning the Server.
+    ///
+    /// Without `start` and `end`, the last hour is returned. The time between them is at most 10 days, and metrics older than 10 days are not kept.
+    ///
+    /// The points of an instance are one minute apart, and further apart when the time between `start` and `end` is longer than 5 hours. An instance with no metrics in that time is not in the list, so the list is empty for a Server which is not managed.
+    ///
+    /// `GET /servers/{server_id_or_name}/metrics`
+    pub async fn list_server_metrics(
+        &self,
+        server_id_or_name: impl Display,
+        query: &ListServerMetricsQuery,
+    ) -> Result<Vec<InstanceMetrics>> {
+        let response = self
+            .client
+            .request(
+                Method::GET,
+                &format!("/servers/{}/metrics", segment(server_id_or_name)),
+                &query.pairs(),
+                Body::Empty,
+            )
+            .await?;
+        response.json()
+    }
+
     /// List Servers
     ///
     /// List the Servers owned by the Organization
@@ -1675,28 +1579,6 @@ impl Metablock {
         Ok(())
     }
 
-    /// Update an account
-    ///
-    /// Update an account of the organization by id
-    ///
-    /// `PATCH /accounts/{account_id}`
-    pub async fn update_account(
-        &self,
-        account_id: impl Display,
-        body: &AccountUpdate,
-    ) -> Result<Account> {
-        let response = self
-            .client
-            .request(
-                Method::PATCH,
-                &format!("/accounts/{}", segment(account_id)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Update an agent
     ///
     /// Rename an agent, change its description, or enable or disable it
@@ -1817,27 +1699,9 @@ impl Metablock {
         response.json()
     }
 
-    /// Update an organization
-    ///
-    /// Update the details of an Organization. The short name cannot be changed, organizations are referenced by name, and the status is managed by the admin API.
-    ///
-    /// `PATCH /orgs/{org_id_or_name}`
-    pub async fn update_org(&self, org_id_or_name: impl Display, body: &UpdateOrg) -> Result<Org> {
-        let response = self
-            .client
-            .request(
-                Method::PATCH,
-                &format!("/orgs/{}", segment(org_id_or_name)),
-                &[],
-                Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
     /// Update an organization role
     ///
-    /// Update the description and the permissions of a role. The role name cannot be changed.
+    /// Update the description and the permissions of a role. The role name cannot be changed, and the owner role cannot be updated.
     ///
     /// `PATCH /orgs/{org_id_or_name}/roles/{role_id_or_name}`
     pub async fn update_org_role(
@@ -1941,26 +1805,6 @@ impl Metablock {
                 ),
                 &[],
                 Body::json(body)?,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// Upload the organization logo
-    ///
-    /// Upload the image the Organization is displayed by. The image replaces the current logo and is served from the assets host at /u/<logo_id>. It can be at most 1024KB, in one of image/jpeg, image/png, image/svg+xml, image/webp.
-    ///
-    /// `POST /orgs/{org_id_or_name}/logo`
-    pub async fn upload_org_logo(&self, org_id_or_name: impl Display, file: Upload) -> Result<Org> {
-        let mut form = Form::new();
-        form = form.part("file", file.part()?);
-        let response = self
-            .client
-            .request(
-                Method::POST,
-                &format!("/orgs/{}/logo", segment(org_id_or_name)),
-                &[],
-                Body::Form(form),
             )
             .await?;
         response.json()

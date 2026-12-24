@@ -43,9 +43,9 @@ Dependencies are split three ways:
 | `python/metablock/schema.py` | **generated** pydantic models — do not edit, see below |
 | `python/metablock/client.py` | `Metablock` — the entry point; owns the `httpx2.AsyncClient`, the HTTP verbs and the managers |
 | `python/metablock/components.py` | `Manager` base dataclass, the error types and the shared `Search`/`Limit`/`Cursor` query annotations |
-| `python/metablock/identity.py` | the sign in with the identity of a GitHub Actions job |
+| `python/metablock/identity.py` | `Identity` manager, and the sign in with the identity of a GitHub Actions job |
 | `python/metablock/spaces.py` | `Spaces` and `Blocks` managers |
-| `python/metablock/orgs.py` | `Orgs` manager (organizations, their members, roles and invitations) |
+| `python/metablock/orgs.py` | `Orgs` manager (organizations, their members, apps, roles and invitations) |
 | `python/metablock/extensions.py` | `Extensions` (public) and `OrgExtensions` (`/orgs-extensions`) managers |
 | `python/metablock/user.py` | `Users` manager (the user, its tokens, sessions and invitations) |
 | `python/metablock/servers.py` | `Servers`, `Apps`, `Deployments`, `Peerings`, `FileSystems` and `InstanceTypes` managers |
