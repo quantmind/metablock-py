@@ -8,15 +8,30 @@
   `BlockUpdate` models drop `upstream`, and `Block` and `BlockEntry` drop
   `service_id`, as the API spec did. Every route now has its own upstream:
   `upstream` of the `Route` and `RouteDetails` models is required.
+- The `plugins` of the `Route` and `RouteDetails` models are models rather than
+  dictionaries, such as `RedirectPlugin`: read a plugin with
+  `route.plugins[0].root`.
+- `user.permissions` returns `MetablockPermission` values, the permissions of the
+  whole API. The `OrgPermission` model is removed, and the role models
+  `OrgRoleNamedPermissionsOrgPermission`, `RoleNamedPermissionsOrgPermission` and
+  `UpdateRoleNamedPermissionsOrgPermission` now end with `MetablockPermission`.
 
 ### New features
 
 - The client and the command line sign in with the identity of a GitHub Actions
   job, when there is no API token and the job has the `id-token: write`
   permission.
+- Organizations: the apps of an organization and their identities (`apps`,
+  `create_app`, `get_app`, `delete_app`, `app_identities`, `create_app_identity`,
+  `delete_app_identity`), and `create_app_token` to run an app on your own machine.
+- Servers: `metrics`.
+- User: `approve_login`, to approve a command line login.
+- New `cli.identity` manager, with `exchange_token` and `exchange_login_code`.
 
 ### Improvements and fixes
 
+- `user.get_invite` reads the invitation from `/invites/{token}`, where the API moved
+  it.
 - `metablock apply` sets an `upstream` given at the top of a block manifest on
   the routes of the block which set none, so existing manifests keep working.
 

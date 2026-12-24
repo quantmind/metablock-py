@@ -1,14 +1,35 @@
 from __future__ import annotations
 
 import os
-from typing import TYPE_CHECKING
+from dataclasses import dataclass
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from httpx2 import URL
+
+from .components import Manager
+from .schema import JWT, ApiToken
 
 if TYPE_CHECKING:  # pragma: no cover
     from .client import Metablock
 
 IDENTITY_AUDIENCE = "api.metablock.io"
+
+
+@dataclass
+class Identity(Manager):
+    """Get a session or an API token without being signed in"""
+
+    path: ClassVar[str] = "identity"
+
+    async def exchange_token(self, token: str) -> JWT:
+        """Exchange an identity token for a session"""
+        payload = await self.cli.post(f"{self.url}/token", json=dict(token=token))
+        return JWT(**payload)
+
+    async def exchange_login_code(self, **data: Any) -> ApiToken:
+        """Exchange a login code for an API token"""
+        payload = await self.cli.post(f"{self.url}/login", json=data)
+        return ApiToken(**payload)
 
 
 def has_github_identity() -> bool:

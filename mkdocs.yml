@@ -40,6 +40,7 @@ nav:
       - Dashboards: reference/dashboards.md
       - AI: reference/ai.md
       - Accounts: reference/accounts.md
+      - Identity: reference/identity.md
       - Countries and photos: reference/reference.md
       - Models: reference/models.md
       - Command line: reference/cli.md
@@ -76,7 +77,7 @@ plugins:
           - ai-agents.md: Read first. The patterns of the client, the mistakes to avoid and how to point a coding agent at this documentation.
         Client reference:
           - reference/client.md: The Metablock client, its HTTP verbs and its managers.
-          - reference/orgs.md: Organizations, their members, roles and invitations.
+          - reference/orgs.md: Organizations, their members, apps, roles and invitations.
           - reference/spaces.md: Spaces and blocks, including shipping a bundle to a block.
           - reference/extensions.md: Public extensions and the extensions of an organization.
           - reference/user.md: The user, its tokens, sessions and invitations.
@@ -84,6 +85,7 @@ plugins:
           - reference/dashboards.md: Dashboards.
           - reference/ai.md: AI models, tools and agents.
           - reference/accounts.md: Accounts and providers.
+          - reference/identity.md: Exchange an identity token or a login code, without being signed in.
           - reference/reference.md: Countries and photos.
           - reference/models.md: The pydantic models of the API, generated from its OpenAPI spec.
         Command line:

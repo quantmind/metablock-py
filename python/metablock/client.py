@@ -15,7 +15,7 @@ from .ai import Ai
 from .components import Callback, MetablockResponseError
 from .dashboards import Dashboards
 from .extensions import Extensions, OrgExtensions
-from .identity import github_session, has_github_identity
+from .identity import Identity, github_session, has_github_identity
 from .orgs import Orgs
 from .reference import Countries, Photos
 from .servers import Apps, Deployments, FileSystems, InstanceTypes, Peerings, Servers
@@ -127,6 +127,10 @@ class Metablock:
     @property
     def countries(self) -> Countries:
         return Countries(self)
+
+    @property
+    def identity(self) -> Identity:
+        return Identity(self)
 
     @property
     def photos(self) -> Photos:
