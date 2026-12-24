@@ -22,6 +22,8 @@ permissions:
 jobs:
   schema:
     runs-on: ubuntu-latest
+    # holds the key of the quantmind-clients-bot app, for the main branch only
+    environment: clients-bot
     env:
       METABLOCK_API_TOKEN: ${{ secrets.METABLOCK_API_TOKEN }}
     steps:
@@ -62,15 +64,15 @@ jobs:
             Bring the client in step with the API spec, following
             .github/instructions/update.instructions.md.
             ${{ inputs.full && 'This is a full run: compare every operation of .dev/openapi.json with the managers.' || 'Work from the output of `git diff .dev/openapi.json`.' }}
-      # the branch is pushed with a token of the metablock.io app: a push made
-      # with the token of the run does not start the build workflow
+      # the branch is pushed with a token of the quantmind-clients-bot app: a push
+      # made with the token of the run does not start the build workflow
       - name: App token
         if: steps.spec.outputs.changed == 'true' || inputs.full
         uses: actions/create-github-app-token@v2
         id: app-token
         with:
-          app-id: 67837
-          private-key: ${{ secrets.METABLOCK_IO_APP_PRIVATE_KEY }}
+          app-id: 6376983
+          private-key: ${{ secrets.CLIENTS_BOT_PRIVATE_KEY }}
       - name: Open a pull request
         if: steps.spec.outputs.changed == 'true' || inputs.full
         uses: peter-evans/create-pull-request@v7
