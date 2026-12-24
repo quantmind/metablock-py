@@ -72,6 +72,10 @@ rs-docs:		## build the reference of the rust crates
 rs-generate:		## generate the rust clients and the qm commands from the specs
 	@python3 codegen/rust.py
 
+.PHONY: rs-install
+rs-install:		## install the qm command line from the source
+	@cd rust && cargo install --path crates/quantmind-cli --locked
+
 .PHONY: rs-lint
 rs-lint:		## format the rust crates and run clippy
 	@cd rust && cargo fmt --all
@@ -85,6 +89,10 @@ rs-test:		## test the rust crates
 rs-test-lint:		## check the format of the rust crates and run clippy
 	@cd rust && cargo fmt --all --check
 	@cd rust && cargo clippy --workspace --all-targets -- -D warnings
+
+.PHONY: rs-upgrade
+rs-upgrade:		## upgrade the locked rust dependencies
+	@cd rust && cargo update
 
 .PHONY: specs
 specs:			## download specs/quantmind.json, py-models downloads specs/metablock.json

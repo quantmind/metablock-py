@@ -2,15 +2,19 @@ use std::io::{Read, Write};
 
 use clap::{ArgAction, ArgMatches, Command};
 use quantmind::client::{Body, segment};
-use quantmind::{Quantmind, Upload};
+use quantmind::{Error, Quantmind, Upload};
 use reqwest::Method;
 use reqwest::multipart::Form;
 use serde_json::{Map, Value};
 
+use crate::credentials::Credentials;
 use crate::generated::OPERATIONS;
+use crate::login;
 use crate::operation::{Arg, BodyKind, Kind, Operation};
 
-type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+pub const USER_AGENT: &str = concat!("qm/", env!("CARGO_PKG_VERSION"));
 
 /// The commands, one group for each tag of the API
 pub fn app() -> Command {
@@ -25,7 +29,8 @@ pub fn app() -> Command {
             "QUANTMIND_ORG_ID",
             "Id of the organization to act within",
         ))
-        .arg(global("api-url", "QUANTMIND_URL", "URL of the API").hide(true));
+        .arg(global("api-url", "QUANTMIND_URL", "URL of the API").hide(true))
+        .subcommands(login::commands());
     for group in OPERATIONS.chunk_by(|a, b| a.group == b.group) {
         app = app.subcommand(
             Command::new(group[0].group)
@@ -100,12 +105,29 @@ fn option(arg: &'static Arg) -> clap::Arg {
 /// Send the request of the command and print its response
 pub async fn run(matches: &ArgMatches) -> Result<()> {
     let (group, matches) = matches.subcommand().ok_or("no command")?;
+    match group {
+        "login" => return login::login(matches).await,
+        "logout" => return login::logout(matches).await,
+        _ => {}
+    }
     let (name, matches) = matches.subcommand().ok_or("no command")?;
     let op = OPERATIONS
         .iter()
         .find(|op| op.group == group && op.name == name)
         .ok_or("unknown command")?;
     let cli = client(matches)?;
+    send(&cli, op, matches).await.map_err(|error| {
+        let refused = error
+            .downcast_ref::<Error>()
+            .is_some_and(|error| error.status() == Some(401));
+        if refused && setting(matches, "api-token").is_none() {
+            return format!("{error}\nRun `qm login` to log in").into();
+        }
+        error
+    })
+}
+
+async fn send(cli: &Quantmind, op: &Operation, matches: &ArgMatches) -> Result<()> {
     let method = Method::from_bytes(op.method.as_bytes())?;
     let path = path(op, matches);
     let mut query = query(op, matches);
@@ -134,23 +156,33 @@ pub async fn run(matches: &ArgMatches) -> Result<()> {
 }
 
 fn client(matches: &ArgMatches) -> Result<Quantmind> {
-    let agent = concat!("qm/", env!("CARGO_PKG_VERSION"));
-    let mut builder = Quantmind::builder().env().user_agent(agent);
-    let get = |name: &str| {
-        matches
-            .get_one::<String>(name)
-            .filter(|value| !value.is_empty())
-    };
-    if let Some(token) = get("api-token") {
+    let mut builder = Quantmind::builder()
+        .env()
+        .user_agent(USER_AGENT)
+        .url(api_url(matches));
+    let mut org_id = setting(matches, "org-id").cloned();
+    if let Some(token) = setting(matches, "api-token") {
         builder = builder.token(token);
+    } else if let Some(saved) = Credentials::load()?.filter(|c| c.is_valid(api_url(matches))) {
+        builder = builder.token(saved.key);
+        org_id = org_id.or(saved.org_id);
     }
-    if let Some(org_id) = get("org-id") {
+    if let Some(org_id) = org_id {
         builder = builder.org_id(org_id);
     }
-    if let Some(url) = get("api-url") {
-        builder = builder.url(url);
-    }
     Ok(builder.build()?)
+}
+
+/// The value of a global option or of its environment variable, unless it is empty
+pub fn setting<'a>(matches: &'a ArgMatches, name: &str) -> Option<&'a String> {
+    matches
+        .get_one::<String>(name)
+        .filter(|value| !value.is_empty())
+}
+
+pub fn api_url(matches: &ArgMatches) -> &str {
+    let url = setting(matches, "api-url").map_or(quantmind::API.url, String::as_str);
+    url.trim_end_matches('/')
 }
 
 fn path(op: &Operation, matches: &ArgMatches) -> String {

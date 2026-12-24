@@ -1,7 +1,9 @@
 //! `qm`, the command line for the Quantmind API
 
 mod command;
+mod credentials;
 mod generated;
+mod login;
 mod operation;
 
 use std::process::ExitCode;

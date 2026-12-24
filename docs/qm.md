@@ -13,16 +13,40 @@ operation of the API and prints the response as JSON.
 cargo install --git https://github.com/quantmind/quantmind-clients quantmind-cli
 ```
 
-## Sign in
+From a clone of the repository, `make rs-install` does the same.
 
-`qm` reads the API token and the id of the organization from the environment:
+## Log in
+
+`qm login` logs in from the browser:
+
+```bash
+qm login
+```
+
+It opens a page of [quantmind.com](https://quantmind.com) where you approve the login,
+then `qm` gets an API token of its own and saves it in
+`~/.config/quantmind/credentials.json`, which only you can read.
+
+- The login lasts 14 days at most. An organization can set fewer days, and the shortest
+  among your organizations applies.
+- When you belong to one organization, the commands act within it. Otherwise choose one
+  with `qm login --org-id your-org-id`, or with `--org-id` on each command.
+- `--no-browser` prints the link and does not open the browser. The link has to be opened
+  on the machine where `qm` runs, so `qm login` does not work over SSH.
+
+`qm logout` deletes the token.
+
+## Use an API token
+
+Without a login, `qm` reads the API token and the id of the organization from the environment:
 
 ```bash
 export QUANTMIND_API_TOKEN=your-token
 export QUANTMIND_ORG_ID=your-org-id
 ```
 
-The `--api-token` and `--org-id` options do the same for one command. The commands of
+The `--api-token` and `--org-id` options do the same for one command. A token given
+this way is used instead of the login. The commands of
 public data, such as the securities, need neither.
 
 In a GitHub Actions job with the `id-token: write` permission no token is needed.

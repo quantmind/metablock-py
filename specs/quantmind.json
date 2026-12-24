@@ -57,6 +57,51 @@
                 }
             }
         },
+        "/identity/login": {
+            "post": {
+                "tags": [
+                    "Orgs"
+                ],
+                "summary": "Exchange a login code for an API token",
+                "description": "A command line tool gets an API token with the code of a login the user\napproved in the browser.\n\n`code` is the code returned when the login was approved, and `code_verifier` is\nthe secret whose hash was sent with the approval. The code is valid for 5\nminutes and can be used once: a refused request uses it too, and the user has to\nlog in again.\n\nThe token carries the same identity, and therefore the same permissions, as the\nuser who approved the login. It expires after the `login_days` of the\norganizations of the user, the shortest one when there is more than one, and\nnever lasts more than 14 days.\n\nThis is the only response where the key of the token appears in full.",
+                "operationId": "exchange_login_code",
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginCodeExchange"
+                            }
+                        }
+                    },
+                    "required": true
+                },
+                "responses": {
+                    "201": {
+                        "description": "The new token, the only response with the full key",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiToken"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "The code is not valid or has expired"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
         "/invites/{token}": {
             "get": {
                 "tags": [
@@ -1430,6 +1475,77 @@
                     },
                     "404": {
                         "description": "Token not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "/user/logins": {
+            "post": {
+                "tags": [
+                    "User"
+                ],
+                "summary": "Approve a command line login",
+                "description": "Approve the login of a command line tool as the authenticated user.\n\nThe tool creates a random secret, the code verifier, and keeps it. It sends the\nuser to a web page with the SHA-256 hash of the verifier, the code challenge,\nand the page calls this endpoint when the user approves the login.\n\nThe response has a code, which the page gives back to the tool. The tool sends\nthe code and the verifier to `POST /identity/login` and gets an API token. The\ncode is valid for 5 minutes and can be used once.\n\n`tags` are the tags of the token, so the user can recognise it in the token\nlist.",
+                "operationId": "approve_user_login",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "x-quantmind-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the quantmind API"
+                        },
+                        "description": "The API key for the quantmind API"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LoginApproval"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "The code to exchange for an API token",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/LoginCode"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
                     },
                     "422": {
                         "description": "Validation Error",
@@ -6851,6 +6967,72 @@
                 ],
                 "title": "JWT"
             },
+            "LoginApproval": {
+                "properties": {
+                    "code_challenge": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{43}$",
+                        "title": "Code Challenge",
+                        "description": "SHA-256 hash of the code verifier, encoded in base64url without padding"
+                    },
+                    "tags": {
+                        "anyOf": [
+                            {
+                                "items": {
+                                    "type": "string"
+                                },
+                                "type": "array"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Tags",
+                        "description": "List of tags given to the token the login creates"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code_challenge"
+                ],
+                "title": "LoginApproval",
+                "description": "A command line login the user approves"
+            },
+            "LoginCode": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code",
+                        "description": "Code to exchange for an API token, valid once"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code"
+                ],
+                "title": "LoginCode"
+            },
+            "LoginCodeExchange": {
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "title": "Code",
+                        "description": "Code to exchange for an API token, valid once"
+                    },
+                    "code_verifier": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._~-]{43,128}$",
+                        "title": "Code Verifier",
+                        "description": "Random secret whose hash was sent when the login was approved"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "code",
+                    "code_verifier"
+                ],
+                "title": "LoginCodeExchange"
+            },
             "NelsonSiegelCurve": {
                 "properties": {
                     "ref_date": {
@@ -7159,6 +7341,14 @@
                         ],
                         "title": "Logo Id",
                         "description": "Id of the asset holding the organization logo"
+                    },
+                    "login_days": {
+                        "type": "integer",
+                        "maximum": 14.0,
+                        "minimum": 1.0,
+                        "title": "Login Days",
+                        "description": "Days a command line login of a member lasts. The shortest among the organizations of the member applies",
+                        "default": 14
                     }
                 },
                 "type": "object",
@@ -7991,6 +8181,14 @@
                         "title": "Website",
                         "description": "Website of the organization",
                         "default": ""
+                    },
+                    "login_days": {
+                        "type": "integer",
+                        "maximum": 14.0,
+                        "minimum": 1.0,
+                        "title": "Login Days",
+                        "description": "Days a command line login of a member lasts. The shortest among the organizations of the member applies",
+                        "default": 14
                     }
                 },
                 "type": "object",
@@ -9003,7 +9201,7 @@
         },
         {
             "name": "User",
-            "description": "Endpoints for the account behind the current request: its profile, the\norganizations it belongs to, the API tokens it authenticates with, and its\nopen sessions.\n\nEvery route acts on the authenticated user only: no user identifier appears in\nany path, and a request that carries no valid credential is rejected with `401`.\n\nAPI tokens are long lived credentials tied to the user, the way scripts,\nservices and command line tools authenticate as one without going through a\nlogin.\n\nA session is opened by each login, and the user can list its sessions and\nclose any of them, which logs that session out.\n"
+            "description": "Endpoints for the account behind the current request: its profile, the\norganizations it belongs to, the API tokens it authenticates with, and its\nopen sessions.\n\nEvery route acts on the authenticated user only: no user identifier appears in\nany path, and a request that carries no valid credential is rejected with `401`.\n\nAPI tokens are long lived credentials tied to the user, the way scripts,\nservices and command line tools authenticate as one without going through a\nlogin.\n\nA command line tool can also get a token from the browser: the user approves\nthe login on a web page, and the tool exchanges the code of the approval for a\ntoken which expires.\n\nA session is opened by each login, and the user can list its sessions and\nclose any of them, which logs that session out.\n"
         },
         {
             "name": "Watchlists",

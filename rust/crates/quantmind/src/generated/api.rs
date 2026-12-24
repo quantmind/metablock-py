@@ -4,9 +4,11 @@ use crate::Quantmind;
 use crate::models::*;
 use metablock::Page;
 use metablock::Result;
+use metablock::Upload;
 use metablock::client::Body;
 use metablock::client::segment;
 use reqwest::Method;
+use reqwest::multipart::Form;
 use serde_json::Map;
 use serde_json::Value;
 use std::fmt::Display;
@@ -34,6 +36,30 @@ impl Quantmind {
         response.json()
     }
 
+    /// Approve a command line login
+    ///
+    /// Approve the login of a command line tool as the authenticated user.
+    ///
+    /// The tool creates a random secret, the code verifier, and keeps it. It sends the
+    /// user to a web page with the SHA-256 hash of the verifier, the code challenge,
+    /// and the page calls this endpoint when the user approves the login.
+    ///
+    /// The response has a code, which the page gives back to the tool. The tool sends
+    /// the code and the verifier to `POST /identity/login` and gets an API token. The
+    /// code is valid for 5 minutes and can be used once.
+    ///
+    /// `tags` are the tags of the token, so the user can recognise it in the token
+    /// list.
+    ///
+    /// `POST /user/logins`
+    pub async fn approve_user_login(&self, body: &LoginApproval) -> Result<LoginCode> {
+        let response = self
+            .client
+            .request(Method::POST, "/user/logins", &[], Body::json(body)?)
+            .await?;
+        response.json()
+    }
+
     /// Create an account
     ///
     /// Create an account of the organization with a provider
@@ -43,6 +69,19 @@ impl Quantmind {
         let response = self
             .client
             .request(Method::POST, "/accounts", &[], Body::json(body)?)
+            .await?;
+        response.json()
+    }
+
+    /// Create a new organization
+    ///
+    /// Create a new Organization
+    ///
+    /// `POST /orgs`
+    pub async fn create_org(&self, body: &CreateOrg) -> Result<Org> {
+        let response = self
+            .client
+            .request(Method::POST, "/orgs", &[], Body::json(body)?)
             .await?;
         response.json()
     }
@@ -303,6 +342,32 @@ impl Quantmind {
         response.json()
     }
 
+    /// Exchange a login code for an API token
+    ///
+    /// A command line tool gets an API token with the code of a login the user
+    /// approved in the browser.
+    ///
+    /// `code` is the code returned when the login was approved, and `code_verifier` is
+    /// the secret whose hash was sent with the approval. The code is valid for 5
+    /// minutes and can be used once: a refused request uses it too, and the user has to
+    /// log in again.
+    ///
+    /// The token carries the same identity, and therefore the same permissions, as the
+    /// user who approved the login. It expires after the `login_days` of the
+    /// organizations of the user, the shortest one when there is more than one, and
+    /// never lasts more than 14 days.
+    ///
+    /// This is the only response where the key of the token appears in full.
+    ///
+    /// `POST /identity/login`
+    pub async fn exchange_login_code(&self, body: &LoginCodeExchange) -> Result<ApiToken> {
+        let response = self
+            .client
+            .request(Method::POST, "/identity/login", &[], Body::json(body)?)
+            .await?;
+        response.json()
+    }
+
     /// Get an account
     ///
     /// Retrieve an account of the organization by id
@@ -390,6 +455,24 @@ impl Quantmind {
             .request(
                 Method::GET,
                 &format!("/invites/{}", segment(token)),
+                &[],
+                Body::Empty,
+            )
+            .await?;
+        response.json()
+    }
+
+    /// Get an organization
+    ///
+    /// Retrieve an Organization by name or id
+    ///
+    /// `GET /orgs/{org_id_or_name}`
+    pub async fn get_org(&self, org_id_or_name: impl Display) -> Result<Org> {
+        let response = self
+            .client
+            .request(
+                Method::GET,
+                &format!("/orgs/{}", segment(org_id_or_name)),
                 &[],
                 Body::Empty,
             )
@@ -787,6 +870,24 @@ impl Quantmind {
         response.json()
     }
 
+    /// Update an organization
+    ///
+    /// Update the details of an Organization. The short name cannot be changed, organizations are referenced by name, and the status is managed by the admin API.
+    ///
+    /// `PATCH /orgs/{org_id_or_name}`
+    pub async fn update_org(&self, org_id_or_name: impl Display, body: &UpdateOrg) -> Result<Org> {
+        let response = self
+            .client
+            .request(
+                Method::PATCH,
+                &format!("/orgs/{}", segment(org_id_or_name)),
+                &[],
+                Body::json(body)?,
+            )
+            .await?;
+        response.json()
+    }
+
     /// Update an organization role
     ///
     /// Update the description and the permissions of a role. The role name cannot be changed, and the owner role cannot be updated.
@@ -832,6 +933,26 @@ impl Quantmind {
                 &format!("/strategies/{}", segment(strategy_id)),
                 &[],
                 Body::json(body)?,
+            )
+            .await?;
+        response.json()
+    }
+
+    /// Upload the organization logo
+    ///
+    /// Upload the image the Organization is displayed by. The image replaces the current logo and is served from the assets host at /u/<logo_id>. It can be at most 1024KB, in one of image/jpeg, image/png, image/svg+xml, image/webp.
+    ///
+    /// `POST /orgs/{org_id_or_name}/logo`
+    pub async fn upload_org_logo(&self, org_id_or_name: impl Display, file: Upload) -> Result<Org> {
+        let mut form = Form::new();
+        form = form.part("file", file.part()?);
+        let response = self
+            .client
+            .request(
+                Method::POST,
+                &format!("/orgs/{}/logo", segment(org_id_or_name)),
+                &[],
+                Body::Form(form),
             )
             .await?;
         response.json()
