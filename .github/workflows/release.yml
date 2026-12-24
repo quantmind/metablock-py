@@ -1,14 +1,14 @@
 name: release
 
-# Triggered by `v*` tags (push one with `make release`). Runs lint and the test
-# suite, publishes the package to PyPI, then extracts the matching section from
+# Triggered by `metablock-py-v*` tags (push one with `make py-release`). Runs lint and
+# the test suite, publishes the package to PyPI, then extracts the matching section from
 # docs/release-notes.md and publishes it as the GitHub Release body. Re-runs
 # idempotently update an existing release rather than failing.
 
 on:
   push:
     tags:
-      - "v*"
+      - "metablock-py-v*"
 
 permissions:
   contents: write
@@ -33,16 +33,17 @@ jobs:
         with:
           python-version: "3.14"
       - name: Install dependencies
-        run: uv sync --all-extras --all-groups
+        run: uv sync --project python --all-extras --all-groups
       - name: run lint
-        run: make test-lint
+        run: make py-test-lint
       - name: run tests
-        run: make test
+        run: make py-test
       - name: publish to PyPI
-        run: make publish
+        run: make py-publish
       - name: Extract release notes
         run: |
-          TAG="${GITHUB_REF_NAME}"
+          # the section of the tag metablock-py-v1.2.3 is "## v1.2.3"
+          TAG="${GITHUB_REF_NAME#metablock-py-}"
           awk -v tag="## ${TAG}" '
             $0 == tag { in_section = 1; next }
             /^## / && in_section { exit }

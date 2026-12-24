@@ -4,10 +4,12 @@
 #
 # Usage:
 #   ./.dev/models                       # download the live API spec to
-#                                       # .dev/openapi.json and generate from it
+#                                       # specs/metablock.json and generate from it
 #   ./.dev/models path/to/openapi.json  # generate from a local spec
 #
-# .dev/openapi.json is committed: it is the spec the client was written for, so its
+# It runs from the python folder.
+#
+# specs/metablock.json is committed: it is the spec the client was written for, so its
 # diff shows which operations of the API changed.
 #
 # The output is generated code: never edit metablock/schema.py by hand, edit
@@ -25,7 +27,7 @@
 set -e
 
 URL="https://api.metablock.io/v1/openapi.json"
-SPEC="${1:-.dev/openapi.json}"
+SPEC="${1:-../specs/metablock.json}"
 OUT="metablock/schema.py"
 
 if [[ $# -eq 0 ]]; then
@@ -38,7 +40,7 @@ fi
 
 # module docstring rather than a comment, so the warning survives into help(),
 # IDE hovers and generated docs
-HEADER=$'"""Data models generated from the metablock OpenAPI spec.\n\nDo not edit this module by hand: change ./.dev/models and run `make models`.\n"""'
+HEADER=$'"""Data models generated from the metablock OpenAPI spec.\n\nDo not edit this module by hand: change ./.dev/models and run `make py-models`.\n"""'
 
 uv run datamodel-codegen \
     --input "$SPEC" \

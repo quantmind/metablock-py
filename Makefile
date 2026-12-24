@@ -2,64 +2,64 @@
 help:
 	@fgrep -h "##" $(MAKEFILE_LIST) | fgrep -v fgrep | sed -e 's/\\$$//' | sed -e 's/##//'
 
-.PHONY: clean
-clean:			## remove python cache files
-	find . -name '__pycache__' | xargs rm -rf
-	find . -name '*.pyc' -delete
-	rm -rf build
-	rm -rf dist
-	rm -rf *.egg-info
-	rm -rf .pytest_cache
-	rm -rf .mypy_cache
-	rm -rf .ruff_cache
-	rm -rf .coverage
-
 .PHONY: docs
 docs:			## build the documentation site into site/, failing on any warning
-	@NO_MKDOCS_2_WARNING=1 uv run mkdocs build --strict
+	@NO_MKDOCS_2_WARNING=1 uv run --project python mkdocs build --strict
 
-.PHONY: install
-install:		## install packages with uv
-	@./.dev/install
+.PHONY: py-clean
+py-clean:		## remove python cache files
+	find python -name '__pycache__' | xargs rm -rf
+	find python -name '*.pyc' -delete
+	rm -rf python/build
+	rm -rf python/dist
+	rm -rf python/*.egg-info
+	rm -rf python/.pytest_cache
+	rm -rf python/.mypy_cache
+	rm -rf python/.ruff_cache
+	rm -rf python/.coverage
 
-.PHONY: lint
-lint: 			## run linters and fix
-	@./.dev/lint fix
+.PHONY: py-install
+py-install:		## install the python packages with uv
+	@cd python && ./.dev/install
 
-.PHONY: models
-models:			## download .dev/openapi.json and regenerate metablock/schema.py from it
-	@./.dev/models
+.PHONY: py-lint
+py-lint:		## run the python linters and fix
+	@cd python && ./.dev/lint fix
 
-.PHONY: outdated
-outdated:		## show outdated packages
-	uv tree --outdated
+.PHONY: py-models
+py-models:		## download specs/metablock.json and regenerate python/metablock/schema.py from it
+	@cd python && ./.dev/models
 
-.PHONY: publish
-publish:		## release to pypi and github tag
-	@rm -rf dist
-	@uv build
-	@uv publish --token $(PYPI_TOKEN)
+.PHONY: py-outdated
+py-outdated:		## show outdated python packages
+	@cd python && uv tree --outdated
 
-.PHONY: release
-release:		## tag current version (from pyproject.toml) and push
-	$(eval VERSION := $(shell grep '^version' pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/'))
-	@read -p "Tagging with v$(VERSION), are you sure? [Y/n] " ans; \
+.PHONY: py-publish
+py-publish:		## publish the python package to pypi
+	@rm -rf python/dist
+	@cd python && uv build
+	@cd python && uv publish --token $(PYPI_TOKEN)
+
+.PHONY: py-release
+py-release:		## tag the version of the python package (from python/pyproject.toml) and push
+	$(eval VERSION := $(shell grep '^version' python/pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/'))
+	@read -p "Tagging with metablock-py-v$(VERSION), are you sure? [Y/n] " ans; \
 	ans=$${ans:-Y}; \
 	if [ "$$ans" = "Y" ] || [ "$$ans" = "y" ]; then \
-		git tag -a v$(VERSION) -m "v$(VERSION)" && git push origin v$(VERSION); \
+		git tag -a metablock-py-v$(VERSION) -m "metablock-py-v$(VERSION)" && git push origin metablock-py-v$(VERSION); \
 	else \
 		echo "Aborted."; \
 	fi
 
-.PHONY: test
-test:			## test with coverage
-	@uv run \
+.PHONY: py-test
+py-test:		## test the python client with coverage
+	@cd python && uv run \
 		pytest -v --cov --cov-report xml --cov-report html -x
 
-.PHONY: test-lint
-test-lint:		## run linters in check mode
-	@./.dev/lint
+.PHONY: py-test-lint
+py-test-lint:		## run the python linters in check mode
+	@cd python && ./.dev/lint
 
-.PHONY: upgrade
-upgrade:		## upgrade locked dependencies
-	uv lock --upgrade
+.PHONY: py-upgrade
+py-upgrade:		## upgrade the locked python dependencies
+	@cd python && uv lock --upgrade

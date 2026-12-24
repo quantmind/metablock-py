@@ -5,7 +5,7 @@
             "name": "PyTest",
             "type": "python",
             "request": "launch",
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/python",
             "console": "integratedTerminal",
             "module": "pytest",
             "env": {},

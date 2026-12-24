@@ -19,19 +19,19 @@ Set up and check your work with the make targets, run `make help` for the full
 list:
 
 ```bash
-make install   # install everything with uv
-make lint      # black, ruff and mypy, with fixes applied
-make test      # pytest with coverage, against the live API
+make py-install   # install everything with uv
+make py-lint      # black, ruff and mypy, with fixes applied
+make py-test      # pytest with coverage, against the live API
 make docs      # build the documentation in strict mode
-make models    # download the API spec and regenerate metablock/schema.py
+make py-models    # download the API spec and regenerate python/metablock/schema.py
 ```
 
 Layout:
 
-- `metablock/` the package, with one module per group of managers
-- `metablock/schema.py` the models, generated from `.dev/openapi.json`
-- `metablock/cli.py` the `metablock` command line
-- `tests/` the test suite
+- `python/metablock/` the package, with one module per group of managers
+- `python/metablock/schema.py` the models, generated from `specs/metablock.json`
+- `python/metablock/cli.py` the `metablock` command line
+- `python/tests/` the test suite
 - `docs/` the mkdocs site, `docs/reference/` is generated from docstrings by mkdocstrings
 
 ## Conventions
@@ -45,11 +45,11 @@ Read the instruction files before making changes, they are the authority:
 
 The points most often missed:
 
-- Never edit `metablock/schema.py` or `.dev/openapi.json` by hand, run
-  `make models`.
+- Never edit `python/metablock/schema.py` or `specs/metablock.json` by hand, run
+  `make py-models`.
 - The transport is `httpx2`, not `httpx`. It is not a typo.
 - Managers hold the behaviour and models hold the data. Never subclass a model
-  to add a method, and never add a re-export to `metablock/__init__.py`.
+  to add a method, and never add a re-export to `python/metablock/__init__.py`.
 - The organization is sent in the `x-metablock-org-id` header, never in the
   path.
 - The tests call the live API and need `METABLOCK_API_TOKEN`, or the identity of
@@ -61,7 +61,7 @@ The points most often missed:
 
 ## Before you finish
 
-- `make lint` and `make test` pass.
+- `make py-lint` and `make py-test` pass.
 - `make docs` passes if you touched `docs/`, `mkdocs.yml` or any docstring.
 - A change worth mentioning has an entry in the `## Unreleased` section of
   `docs/release-notes.md`.
