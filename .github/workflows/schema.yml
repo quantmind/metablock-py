@@ -99,6 +99,8 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.app-token.outputs.token }}
+          # main accepts signed commits only
+          sign-commits: true
           branch: schema-update
           delete-branch: true
           commit-message: Update the client from the API spec
