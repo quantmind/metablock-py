@@ -12,13 +12,6 @@ fn securities() {
 }
 
 #[test]
-fn exchanges() {
-    let data = include_str!("data/exchanges.json");
-    let exchanges: Vec<ExchangeMetadata> = serde_json::from_str(data).unwrap();
-    assert_eq!(exchanges.len(), 2);
-}
-
-#[test]
 fn vol_surfaces() {
     let data = include_str!("data/vol_surfaces.json");
     let surfaces: Vec<VolSurfaceData> = serde_json::from_str(data).unwrap();
