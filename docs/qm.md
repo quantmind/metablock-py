@@ -24,8 +24,12 @@ Windows. Set `QM_INSTALL_DIR` to install it in another folder.
 `qm update` updates it to the latest release. Both check the SHA-256 checksum of the
 program they download.
 
-With [Rust](https://rustup.rs) 1.88 or later, `cargo install quantmind-cli --locked`
-builds `qm` from the source. The same command updates it.
+With [Rust](https://rustup.rs) 1.88 or later, `qm` can be built from the source. The same
+command updates it:
+
+```bash
+cargo install --git https://github.com/quantmind/quantmind-clients quantmind-cli --locked
+```
 
 ## Log in
 

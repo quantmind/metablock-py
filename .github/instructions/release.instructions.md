@@ -43,8 +43,8 @@ has drifted from the client.
 
 `qm` and the crates have one version, in `rust/Cargo.toml`. Pushing a `qm-v*` tag
 triggers `.github/workflows/qm-release.yml`, which builds `qm` for each platform,
-publishes the crates to crates.io and creates the GitHub Release with the programs,
-their checksums and the install scripts.
+publishes the `metablock` and `quantmind` crates to crates.io and creates the GitHub
+Release with the programs, their checksums and the install scripts.
 
 1. Bump `version` in `rust/Cargo.toml`, with the version of the `metablock` and
    `quantmind` dependencies, and run `cargo check` in `rust/` to update `Cargo.lock`.
@@ -58,7 +58,8 @@ so `release.yml` creates the python ones with `--latest=false`.
 
 crates.io trusts the identity of the `qm-release.yml` workflow, set in the settings of
 each crate. A new crate has to be published by hand first, with `cargo login` and
-`make rs-publish`.
+`make rs-publish`. `quantmind-cli` is not published there: `qm` is installed with the
+scripts of the GitHub Release.
 
 ## Release-notes conventions
 

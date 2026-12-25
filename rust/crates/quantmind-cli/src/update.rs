@@ -35,7 +35,8 @@ pub fn command() -> Command {
 
 pub async fn update(matches: &ArgMatches) -> Result<()> {
     let target = setting(matches, "target").ok_or(
-        "this qm was built from the source, update it with `cargo install quantmind-cli --locked`",
+        "this qm was built from the source, update it with \
+        `cargo install --git https://github.com/quantmind/quantmind-clients quantmind-cli --locked`",
     )?;
     let releases = setting(matches, "releases-url").ok_or("no url of the releases")?;
     let program = std::env::current_exe()?.canonicalize()?;
