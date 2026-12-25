@@ -2,6 +2,8 @@
 name = "quantmind-cli"
 description = "Command line for the Quantmind API"
 readme = "readme.md"
+# qm is released as a program, not on crates.io
+publish = false
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
