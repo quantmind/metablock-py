@@ -3,7 +3,8 @@ name: schema
 # Downloads the API spec and regenerates the models. When the spec changed, an
 # agent updates the managers, the tests and the release notes following
 # .github/instructions/update.instructions.md, and a pull request is opened so
-# the change is reviewed before it reaches the client.
+# the change is reviewed before it reaches the client. When only the generated
+# rust clients changed, the pull request is merged once the checks pass.
 
 on:
   schedule:
@@ -81,8 +82,20 @@ jobs:
         id: app-token
         with:
           client-id: Iv23liMjnY22vQlU0pMP
+      # a pull request of an earlier run may still wait to be merged, and this run
+      # may add changes made by the agent to it
+      - name: Stop the auto-merge
+        if: steps.spec.outputs.any == 'true' || inputs.full
+        run: |
+          set -o pipefail
+          gh pr list --head schema-update --json number,autoMergeRequest \
+            --jq '.[] | select(.autoMergeRequest) | .number' |
+            xargs -r -n 1 gh pr merge --disable-auto
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
       - name: Open a pull request
         if: steps.spec.outputs.any == 'true' || inputs.full
+        id: pull-request
         uses: peter-evans/create-pull-request@v7
         with:
           token: ${{ steps.app-token.outputs.token }}
@@ -96,3 +109,13 @@ jobs:
             `specs/metablock.json` and `python/metablock/schema.py`, and an agent updated the
             managers, the tests and the release notes following
             `.github/instructions/update.instructions.md`.
+      # everything is generated when the agent did not run, so the pull request is
+      # merged once the checks the ruleset of main requires have passed
+      - name: Merge once the checks pass
+        if: >-
+          steps.pull-request.outputs.pull-request-number
+          && steps.spec.outputs.changed != 'true' && !inputs.full
+        run: gh pr merge --auto --squash "$NUMBER"
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          NUMBER: ${{ steps.pull-request.outputs.pull-request-number }}

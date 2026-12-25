@@ -75,7 +75,8 @@ with httpx, so the migration was import-only.
 The `schema` workflow runs `make py-models` every day. When the spec changed, an
 agent updates the managers, the tests and the release notes following
 [update.instructions.md](./update.instructions.md), and the workflow opens a
-pull request. Run it by hand from the Actions tab, with `full` set to compare
+pull request, which is merged once the checks pass when the agent did not run.
+Run it by hand from the Actions tab, with `full` set to compare
 every operation of the spec with the managers.
 
 Flag choices are documented in the script header; the two non-obvious ones are

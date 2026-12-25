@@ -6,13 +6,6 @@ on:
   push:
     branches:
       - "**"
-    paths:
-      - .github/workflows/rust.yml
-      - Makefile
-      - codegen/**
-      - docs/qm-reference.md
-      - rust/**
-      - specs/**
 
 permissions:
   contents: read
