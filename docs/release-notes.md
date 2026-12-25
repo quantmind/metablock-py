@@ -25,6 +25,11 @@
   `create_app`, `get_app`, `delete_app`, `app_identities`, `create_app_identity`,
   `delete_app_identity`), and `create_app_token` to run an app on your own machine.
 - Servers: `metrics`.
+- Spaces: `verification`, the `TXT` record which proves that the organization
+  controls the domain of a space, and `verify_domain`, to verify the domain once the
+  record is published. The `Space` model has a `domain_status`: a space whose
+  domain is `pending` cannot have blocks or DNS records.
+- The `SpaceNameServers` model has the `zone` which holds the records of the space.
 - User: `approve_login`, to approve a command line login.
 - New `cli.identity` manager, with `exchange_token` and `exchange_login_code`.
 

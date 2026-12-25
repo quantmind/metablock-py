@@ -19,6 +19,7 @@ from .schema import (
     SpaceExtension,
     SpaceNameServers,
     SpaceRecord,
+    SpaceVerification,
 )
 from .utils import Filter, compact_dict, filter_as_tuple
 
@@ -53,6 +54,16 @@ class Spaces(Manager):
         """Get the nameservers to configure at the domain registrar"""
         data = await self.cli.get(f"{self.url}/{space_id_or_name}/nameservers")
         return SpaceNameServers(**data)
+
+    async def verification(self, space_id_or_name: str) -> SpaceVerification:
+        """Get the DNS record which verifies the domain of a space"""
+        data = await self.cli.get(f"{self.url}/{space_id_or_name}/verification")
+        return SpaceVerification(**data)
+
+    async def verify_domain(self, space_id_or_name: str) -> Space:
+        """Verify the domain of a space"""
+        data = await self.cli.post(f"{self.url}/{space_id_or_name}/verification")
+        return Space(**data)
 
     async def records(self, space_id_or_name: str) -> list[SpaceRecord]:
         """List the DNS records of a space"""

@@ -710,6 +710,15 @@ class DnsRecordType(StrEnum):
     txt = "txt"
 
 
+class DomainStatus(StrEnum):
+    """
+    Whether the organization of a space proved it controls the domain
+    """
+
+    pending = "pending"
+    verified = "verified"
+
+
 class Env(StrEnum):
     unspecified = "unspecified"
     dev = "dev"
@@ -1938,6 +1947,10 @@ class Space(BaseModel):
     """
     Organization name
     """
+    domain_status: DomainStatus | None = DomainStatus.pending
+    """
+    Has the organization proved it controls the domain? A space whose domain is pending cannot have blocks or DNS records
+    """
 
 
 class SpaceBlockExtension(BaseModel):
@@ -2032,7 +2045,11 @@ class SpaceNameServers(BaseModel):
     """
     name_servers: list[str] | None = Field(None, title="Name Servers")
     """
-    Authoritative nameservers to configure at the registrar of the domain. Empty when the space is not hosted by metablock and provides its own DNS.
+    Authoritative nameservers to configure at the registrar of the domain. Empty when there is nothing to configure: the space is not hosted by metablock, its domain is pending, or its records are in the zone of a parent domain.
+    """
+    zone: str | None = Field("", title="Zone")
+    """
+    Domain of the DNS zone holding the records of the space: its own domain or a parent domain, empty when there is no zone
     """
 
 
@@ -2063,7 +2080,7 @@ class SpaceRecord(BaseModel):
     """
     editable: bool = Field(..., title="Editable")
     """
-    Can the record be deleted? False for a record used by a block and for the NS and SOA records of the domain
+    Can the record be deleted? False for a record used by a block, for the NS and SOA records of the domain and for the records under the domain of another hosted space
     """
 
 
@@ -2109,6 +2126,29 @@ class SpaceUpdate(BaseModel):
     hosted: bool | None = Field(False, title="Hosted")
     """
     Does metablock run DNS for the domain of the space? When false the space provides its own DNS records.
+    """
+
+
+class SpaceVerification(BaseModel):
+    domain: str = Field(..., title="Domain")
+    """
+    Domain name of the space
+    """
+    domain_status: DomainStatus
+    """
+    Status of the domain
+    """
+    type: DnsRecordType | None = DnsRecordType.txt
+    """
+    Type of the record to publish
+    """
+    name: str | None = Field("", title="Name")
+    """
+    Fully qualified name of the record to publish, empty when the domain is verified
+    """
+    value: str | None = Field("", title="Value")
+    """
+    Value of the record to publish, empty when the domain is verified
     """
 
 

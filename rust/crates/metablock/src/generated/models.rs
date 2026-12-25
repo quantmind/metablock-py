@@ -1917,6 +1917,46 @@ impl std::fmt::Display for DnsRecordType {
     }
 }
 
+/// Whether the organization of a space proved it controls the domain
+#[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[non_exhaustive]
+pub enum DomainStatus {
+    #[serde(rename = "pending")]
+    Pending,
+    #[serde(rename = "verified")]
+    Verified,
+    /// A value this version of the client does not know
+    #[serde(untagged)]
+    Other(String),
+}
+
+impl DomainStatus {
+    /// The value the API uses
+    pub fn as_str(&self) -> &str {
+        match self {
+            Self::Pending => "pending",
+            Self::Verified => "verified",
+            Self::Other(value) => value,
+        }
+    }
+}
+
+impl From<&str> for DomainStatus {
+    fn from(value: &str) -> Self {
+        match value {
+            "pending" => Self::Pending,
+            "verified" => Self::Verified,
+            _ => Self::Other(value.to_string()),
+        }
+    }
+}
+
+impl std::fmt::Display for DomainStatus {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum Env {
@@ -4494,6 +4534,13 @@ pub struct Space {
     pub org_id: String,
     /// Organization name
     pub org_name: String,
+    /// Has the organization proved it controls the domain? A space whose domain is pending cannot have blocks or DNS records
+    #[serde(default = "default_space_domain_status")]
+    pub domain_status: DomainStatus,
+}
+
+fn default_space_domain_status() -> DomainStatus {
+    DomainStatus::from("pending")
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -4589,9 +4636,12 @@ pub struct SpaceExtension {
 pub struct SpaceNameServers {
     /// Domain name of the space
     pub domain: String,
-    /// Authoritative nameservers to configure at the registrar of the domain. Empty when the space is not hosted by metablock and provides its own DNS.
+    /// Authoritative nameservers to configure at the registrar of the domain. Empty when there is nothing to configure: the space is not hosted by metablock, its domain is pending, or its records are in the zone of a parent domain.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name_servers: Option<Vec<String>>,
+    /// Domain of the DNS zone holding the records of the space: its own domain or a parent domain, empty when there is no zone
+    #[serde(default)]
+    pub zone: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -4613,7 +4663,7 @@ pub struct SpaceRecord {
     /// ID of the block using the record, empty when no block uses it
     #[serde(default)]
     pub block_id: String,
-    /// Can the record be deleted? False for a record used by a block and for the NS and SOA records of the domain
+    /// Can the record be deleted? False for a record used by a block, for the NS and SOA records of the domain and for the records under the domain of another hosted space
     pub editable: bool,
 }
 
@@ -4716,6 +4766,28 @@ impl SpaceUpdate {
         self.hosted = Some(hosted);
         self
     }
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct SpaceVerification {
+    /// Domain name of the space
+    pub domain: String,
+    /// Status of the domain
+    pub domain_status: DomainStatus,
+    /// Type of the record to publish
+    #[serde(default = "default_space_verification_type")]
+    pub r#type: DnsRecordType,
+    /// Fully qualified name of the record to publish, empty when the domain is verified
+    #[serde(default)]
+    pub name: String,
+    /// Value of the record to publish, empty when the domain is verified
+    #[serde(default)]
+    pub value: String,
+}
+
+fn default_space_verification_type() -> DnsRecordType {
+    DnsRecordType::from("txt")
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
