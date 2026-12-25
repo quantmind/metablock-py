@@ -131,34 +131,6 @@ qm countries get-countries [OPTIONS]
 | `--alpha-2` | Search string to match country alpha-2 codes |
 | `--alpha-3` | Search string to match country alpha-3 codes |
 
-## exchanges
-
-### get-exchange
-
-Get an exchange.
-
-```
-qm exchanges get-exchange <EXCHANGE>
-```
-
-| Option | Description |
-|---|---|
-| `EXCHANGE` |  |
-
-### get-exchanges
-
-List exchanges.
-
-```
-qm exchanges get-exchanges [OPTIONS]
-```
-
-| Option | Description |
-|---|---|
-| `--limit` | Limit the number of results |
-| `--cursor` |  |
-| `--search` |  |
-
 ## ohlc
 
 ### ohlc-history

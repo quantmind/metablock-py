@@ -127,37 +127,6 @@ impl Quantmind {
         response.json()
     }
 
-    /// Get an exchange
-    ///
-    /// Retrieve an exchange by id
-    ///
-    /// `GET /exchanges/{exchange}`
-    pub async fn get_exchange(&self, exchange: impl Display) -> Result<ExchangeMetadata> {
-        let response = self
-            .client
-            .request(
-                Method::GET,
-                &format!("/exchanges/{}", segment(exchange)),
-                &[],
-                Body::Empty,
-            )
-            .await?;
-        response.json()
-    }
-
-    /// List exchanges
-    ///
-    /// Retrieve a list of exchanges satisfying the query string
-    ///
-    /// `GET /exchanges`
-    pub async fn get_exchanges(&self, query: &GetExchangesQuery) -> Result<Page<ExchangeMetadata>> {
-        let response = self
-            .client
-            .request(Method::GET, "/exchanges", &query.pairs(), Body::Empty)
-            .await?;
-        response.page()
-    }
-
     /// Search of securities from Open FIGI
     ///
     /// `GET /figi`

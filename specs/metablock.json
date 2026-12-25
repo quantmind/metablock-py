@@ -4514,7 +4514,7 @@
                     "Spaces"
                 ],
                 "summary": "Creates a Space",
-                "description": "Creates a new Space owned by the Organization.\n\n`domain` can be a subdomain, such as `testing.example.com`, even when the\nOrganization has another Space with the domain `example.com`.\n\nThe request fails with a validation error when:\n\n- another Space has the same `name` or `domain`\n- `domain` is under the domain of a Space of another Organization, or the\n  domain of that Space is under `domain`\n- `domain` is `stage.example.com`, or a name under it, and a Space has the\n  domain `example.com`: these names are the stage addresses of its blocks. The\n  Space `example.com` cannot be created after the other one either\n- `domain` is already the domain of a block",
+                "description": "Creates a new Space owned by the Organization.\n\n`domain` can be a subdomain, such as `testing.example.com`, even when the\nOrganization has another Space with the domain `example.com`.\n\nThe Space is created with `domain_status` set to `pending`. It cannot have\nblocks or DNS records until the Organization proves that it controls the domain:\nread the verification of the Space, publish its `TXT` record, then verify the\ndomain. A domain under a verified domain of the same Organization is `verified`\nfrom the start.\n\nThe request fails with a validation error when:\n\n- another Space has the same `name`, or another Space of the Organization has\n  the same `domain`\n- `domain` is a verified domain of another Organization, is under one, or has\n  one under it\n- `domain` is `stage.example.com`, or a name under it, and a Space has the\n  domain `example.com`: these names are the stage addresses of its blocks. The\n  Space `example.com` cannot be created after the other one either\n- `domain` is already the domain of a block, or the domain of a block is under\n  it",
                 "operationId": "create_space",
                 "security": [
                     {
@@ -4593,7 +4593,7 @@
                     "Spaces"
                 ],
                 "summary": "Get a Space's nameservers",
-                "description": "Returns the authoritative nameservers for the domain of a Space, so the domain\ncan be delegated to Metablock at its registrar.\n\nThese are returned for a Space with `hosted` set to `true`, the Space for which\nMetablock runs DNS. Replace the nameservers at the registrar of the domain with\nthe ones returned here. Delegation is complete once the registrar publishes the\nchange, which can take up to 48 hours, and from then on the records for every\nblock hostname of the Space are created and kept up to date for you. Until it is\ncomplete the domain does not resolve to your blocks, so a Space can be fully\nconfigured and still unreachable while delegation is pending.\n\nThe list is empty for a Space with `hosted` set to `false`. Such a Space keeps\nits domain at its own DNS provider, and its records are your responsibility:\npoint every block hostname of the Space at `elb.metablock.io` with a `CNAME`. A\ndomain cannot itself take a `CNAME`, so serving the Space at the bare domain\nneeds a provider offering `ALIAS`, `ANAME` or `CNAME` flattening. A certificate\ncan only be issued for a hostname that already resolves to Metablock, so create\nthe record before you expect the block to answer on it.",
+                "description": "Returns the authoritative nameservers for the domain of a Space, so the domain\ncan be delegated to Metablock at its registrar.\n\nThese are returned for a Space with `hosted` set to `true`, the Space for which\nMetablock runs DNS. Replace the nameservers at the registrar of the domain with\nthe ones returned here. Delegation is complete once the registrar publishes the\nchange, which can take up to 48 hours, and from then on the records for every\nblock hostname of the Space are created and kept up to date for you. Until it is\ncomplete the domain does not resolve to your blocks, so a Space can be fully\nconfigured and still unreachable while delegation is pending.\n\n`zone` is the domain of the DNS zone holding the records of the Space. The\nrecords of `testing.example.com` are in the zone of `example.com` when the same\nOrganization has a hosted Space with that domain. `zone` is then `example.com`\nand the list is empty: there is nothing to configure for `testing.example.com`,\nonly for `example.com`.\n\nThe list is empty while the domain of the Space is not verified.\n\nThe list is empty for a Space with `hosted` set to `false`. Such a Space keeps\nits domain at its own DNS provider, and its records are your responsibility:\npoint every block hostname of the Space at `elb.metablock.io` with a `CNAME`. A\ndomain cannot itself take a `CNAME`, so serving the Space at the bare domain\nneeds a provider offering `ALIAS`, `ANAME` or `CNAME` flattening. A certificate\ncan only be issued for a hostname that already resolves to Metablock, so create\nthe record before you expect the block to answer on it.",
                 "operationId": "get_space_nameservers",
                 "security": [
                     {
@@ -4677,13 +4677,184 @@
                 }
             }
         },
+        "/spaces/{space_id_or_name}/verification": {
+            "get": {
+                "tags": [
+                    "Spaces"
+                ],
+                "summary": "Get the verification of a Space's domain",
+                "description": "Returns the DNS record which proves that the Organization controls the domain of\na Space.\n\nA new Space has `domain_status` set to `pending`. Publish a `TXT` record with\nthe `name` and the `value` returned here at the current DNS provider of the\ndomain, then verify the domain. The record has a name of its own, so it does not\nchange the other records of the domain.\n\n`name` and `value` are empty when the domain is verified.",
+                "operationId": "get_space_verification",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "space_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Space ID or name",
+                            "title": "Space Id Or Name"
+                        },
+                        "description": "Space ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    },
+                    {
+                        "name": "x-metablock-org-id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "title": "Organization",
+                            "description": "ID of the organization the request acts within"
+                        },
+                        "description": "ID of the organization the request acts within"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/SpaceVerification"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Access denied"
+                    },
+                    "404": {
+                        "description": "Space not found"
+                    },
+                    "422": {
+                        "description": "Validation Error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/HTTPValidationError"
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "Spaces"
+                ],
+                "summary": "Verify a Space's domain",
+                "description": "Verifies the domain of a Space, and returns the Space with `domain_status` set to\n`verified`. The Space can then have blocks and, when `hosted` is `true`, DNS\nrecords.\n\nThe `TXT` record of the domain must be published first. A domain under a\nverified domain of the same Organization needs no record. Verifying a domain\nwhich is verified already changes nothing.\n\nThe request fails with a validation error when:\n\n- the `TXT` record is not found, or has another value. A new record can take\n  some time to be visible: try again later\n- the domain overlaps a domain which another Organization has verified",
+                "operationId": "verify_space_domain",
+                "security": [
+                    {
+                        "ApiKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "name": "space_id_or_name",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "description": "Space ID or name",
+                            "title": "Space Id Or Name"
+                        },
+                        "description": "Space ID or name"
+                    },
+                    {
+                        "name": "x-metablock-api-key",
+                        "in": "header",
+                        "required": false,
+                        "schema": {
+                            "anyOf": [
+                                {
+                                    "type": "string",
+                                    "minLength": 1
+                                },
+                                {
+                                    "type": "null"
+                                }
+                            ],
+                            "title": "API key",
+                            "description": "The API key for the metablock API"
+                        },
+                        "description": "The API key for the metablock API"
+                    },
+                    {
+                        "name": "x-metablock-org-id",
+                        "in": "header",
+                        "required": true,
+                        "schema": {
+                            "type": "string",
+                            "minLength": 1,
+                            "title": "Organization",
+                            "description": "ID of the organization the request acts within"
+                        },
+                        "description": "ID of the organization the request acts within"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/Space"
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "description": "Unauthorized"
+                    },
+                    "403": {
+                        "description": "Access denied"
+                    },
+                    "404": {
+                        "description": "Space not found"
+                    },
+                    "422": {
+                        "description": "The domain cannot be verified"
+                    }
+                }
+            }
+        },
         "/spaces/{space_id_or_name}/records": {
             "get": {
                 "tags": [
                     "Spaces"
                 ],
                 "summary": "List a Space's DNS records",
-                "description": "Lists the DNS records of a Space with `hosted` set to `true`, the Space for\nwhich Metablock runs DNS. A Space that is not hosted keeps its records at its\nown DNS provider, and the request fails with a validation error.\n\nEvery record says whether it can be changed. A record whose `block` is set is\nthe address record of a block hostname: it is kept up to date for the block and\ncannot be deleted while the block uses it. The `NS` and `SOA` records of the\ndomain delegate it to Metablock and cannot be deleted either. Every other\nrecord is yours, created with this API or before it.",
+                "description": "Lists the DNS records of a Space with `hosted` set to `true`, the Space for\nwhich Metablock runs DNS. A Space that is not hosted keeps its records at its\nown DNS provider, and the request fails with a validation error.\n\nEvery record says whether it can be changed. A record whose `block` is set is\nthe address record of a block hostname: it is kept up to date for the block and\ncannot be deleted while the block uses it. The `NS` and `SOA` records of the\ndomain delegate it to Metablock and cannot be deleted either. The records under\nthe domain of another hosted Space of the Organization are changed in that Space\nonly. Every other record is yours, created with this API or before it.\n\nOnly the records of the domain of the Space and of the names under it are\nlisted. The request fails with a validation error while the domain is not\nverified.",
                 "operationId": "list_space_records",
                 "security": [
                     {
@@ -4768,7 +4939,7 @@
                     "Spaces"
                 ],
                 "summary": "Create a DNS record in a Space",
-                "description": "Creates a DNS record in a Space with `hosted` set to `true`, for instance a\n`TXT` record to verify the domain with another service, or the `MX` records of\nits email provider. The record is visible to the next request.\n\n`name` is the domain of the Space or a name under it, `*` included for a\nwildcard. `values` holds one entry per value: a `TXT` value is the text alone,\nwithout quotes, however long. An `MX` value is the priority and the host,\n`10 mail.example.com`.\n\nThe request fails with a validation error when:\n\n- the Space is not hosted\n- a record of the same name and type already exists, which is updated\n  instead\n- `name` is a block hostname. At the domain itself only the address records,\n  `A`, `AAAA` and `CNAME`, are refused when a block serves it, so its `TXT`,\n  `MX` and `CAA` records can still be created\n- the record is one of the `NS` or `SOA` records of the domain\n- the record conflicts with another, a `CNAME` next to any other record of the\n  same name for instance",
+                "description": "Creates a DNS record in a Space with `hosted` set to `true`, for instance a\n`TXT` record to verify the domain with another service, or the `MX` records of\nits email provider. The record is visible to the next request.\n\n`name` is the domain of the Space or a name under it, `*` included for a\nwildcard. `values` holds one entry per value: a `TXT` value is the text alone,\nwithout quotes, however long. An `MX` value is the priority and the host,\n`10 mail.example.com`.\n\nThe request fails with a validation error when:\n\n- the Space is not hosted, or its domain is not verified\n- `name` is under the domain of another hosted Space of the Organization, which\n  is the one to create the record in\n- a record of the same name and type already exists, which is updated\n  instead\n- `name` is a block hostname. At the domain itself only the address records,\n  `A`, `AAAA` and `CNAME`, are refused when a block serves it, so its `TXT`,\n  `MX` and `CAA` records can still be created\n- the record is one of the `NS` or `SOA` records of the domain\n- the record conflicts with another, a `CNAME` next to any other record of the\n  same name for instance",
                 "operationId": "create_space_record",
                 "security": [
                     {
@@ -13258,6 +13429,15 @@
                 "title": "DnsRecordType",
                 "description": "Type of a DNS record in the zone of a hosted space"
             },
+            "DomainStatus": {
+                "type": "string",
+                "enum": [
+                    "pending",
+                    "verified"
+                ],
+                "title": "DomainStatus",
+                "description": "Whether the organization of a space proved it controls the domain"
+            },
             "Env": {
                 "type": "string",
                 "enum": [
@@ -15839,6 +16019,11 @@
                         "type": "string",
                         "title": "Org Name",
                         "description": "Organization name"
+                    },
+                    "domain_status": {
+                        "$ref": "#/components/schemas/DomainStatus",
+                        "description": "Has the organization proved it controls the domain? A space whose domain is pending cannot have blocks or DNS records",
+                        "default": "pending"
                     }
                 },
                 "type": "object",
@@ -16003,7 +16188,13 @@
                         },
                         "type": "array",
                         "title": "Name Servers",
-                        "description": "Authoritative nameservers to configure at the registrar of the domain. Empty when the space is not hosted by metablock and provides its own DNS."
+                        "description": "Authoritative nameservers to configure at the registrar of the domain. Empty when there is nothing to configure: the space is not hosted by metablock, its domain is pending, or its records are in the zone of a parent domain."
+                    },
+                    "zone": {
+                        "type": "string",
+                        "title": "Zone",
+                        "description": "Domain of the DNS zone holding the records of the space: its own domain or a parent domain, empty when there is no zone",
+                        "default": ""
                     }
                 },
                 "type": "object",
@@ -16058,7 +16249,7 @@
                     "editable": {
                         "type": "boolean",
                         "title": "Editable",
-                        "description": "Can the record be deleted? False for a record used by a block and for the NS and SOA records of the domain"
+                        "description": "Can the record be deleted? False for a record used by a block, for the NS and SOA records of the domain and for the records under the domain of another hosted space"
                     }
                 },
                 "type": "object",
@@ -16155,6 +16346,42 @@
                 },
                 "type": "object",
                 "title": "SpaceUpdate"
+            },
+            "SpaceVerification": {
+                "properties": {
+                    "domain": {
+                        "type": "string",
+                        "title": "Domain",
+                        "description": "Domain name of the space"
+                    },
+                    "domain_status": {
+                        "$ref": "#/components/schemas/DomainStatus",
+                        "description": "Status of the domain"
+                    },
+                    "type": {
+                        "$ref": "#/components/schemas/DnsRecordType",
+                        "description": "Type of the record to publish",
+                        "default": "txt"
+                    },
+                    "name": {
+                        "type": "string",
+                        "title": "Name",
+                        "description": "Fully qualified name of the record to publish, empty when the domain is verified",
+                        "default": ""
+                    },
+                    "value": {
+                        "type": "string",
+                        "title": "Value",
+                        "description": "Value of the record to publish, empty when the domain is verified",
+                        "default": ""
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "domain",
+                    "domain_status"
+                ],
+                "title": "SpaceVerification"
             },
             "StripPrefixConfig": {
                 "properties": {

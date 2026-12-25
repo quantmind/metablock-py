@@ -331,15 +331,23 @@ impl Metablock {
     /// `domain` can be a subdomain, such as `testing.example.com`, even when the
     /// Organization has another Space with the domain `example.com`.
     ///
+    /// The Space is created with `domain_status` set to `pending`. It cannot have
+    /// blocks or DNS records until the Organization proves that it controls the domain:
+    /// read the verification of the Space, publish its `TXT` record, then verify the
+    /// domain. A domain under a verified domain of the same Organization is `verified`
+    /// from the start.
+    ///
     /// The request fails with a validation error when:
     ///
-    /// - another Space has the same `name` or `domain`
-    /// - `domain` is under the domain of a Space of another Organization, or the
-    ///   domain of that Space is under `domain`
+    /// - another Space has the same `name`, or another Space of the Organization has
+    ///   the same `domain`
+    /// - `domain` is a verified domain of another Organization, is under one, or has
+    ///   one under it
     /// - `domain` is `stage.example.com`, or a name under it, and a Space has the
     ///   domain `example.com`: these names are the stage addresses of its blocks. The
     ///   Space `example.com` cannot be created after the other one either
-    /// - `domain` is already the domain of a block
+    /// - `domain` is already the domain of a block, or the domain of a block is under
+    ///   it
     ///
     /// `POST /spaces`
     pub async fn create_space(&self, body: &SpaceCreate) -> Result<Space> {
@@ -363,7 +371,9 @@ impl Metablock {
     ///
     /// The request fails with a validation error when:
     ///
-    /// - the Space is not hosted
+    /// - the Space is not hosted, or its domain is not verified
+    /// - `name` is under the domain of another hosted Space of the Organization, which
+    ///   is the one to create the record in
     /// - a record of the same name and type already exists, which is updated
     ///   instead
     /// - `name` is a block hostname. At the domain itself only the address records,
@@ -1060,6 +1070,14 @@ impl Metablock {
     /// complete the domain does not resolve to your blocks, so a Space can be fully
     /// configured and still unreachable while delegation is pending.
     ///
+    /// `zone` is the domain of the DNS zone holding the records of the Space. The
+    /// records of `testing.example.com` are in the zone of `example.com` when the same
+    /// Organization has a hosted Space with that domain. `zone` is then `example.com`
+    /// and the list is empty: there is nothing to configure for `testing.example.com`,
+    /// only for `example.com`.
+    ///
+    /// The list is empty while the domain of the Space is not verified.
+    ///
     /// The list is empty for a Space with `hosted` set to `false`. Such a Space keeps
     /// its domain at its own DNS provider, and its records are your responsibility:
     /// point every block hostname of the Space at `elb.metablock.io` with a `CNAME`. A
@@ -1078,6 +1096,35 @@ impl Metablock {
             .request(
                 Method::GET,
                 &format!("/spaces/{}/nameservers", segment(space_id_or_name)),
+                &[],
+                Body::Empty,
+            )
+            .await?;
+        response.json()
+    }
+
+    /// Get the verification of a Space's domain
+    ///
+    /// Returns the DNS record which proves that the Organization controls the domain of
+    /// a Space.
+    ///
+    /// A new Space has `domain_status` set to `pending`. Publish a `TXT` record with
+    /// the `name` and the `value` returned here at the current DNS provider of the
+    /// domain, then verify the domain. The record has a name of its own, so it does not
+    /// change the other records of the domain.
+    ///
+    /// `name` and `value` are empty when the domain is verified.
+    ///
+    /// `GET /spaces/{space_id_or_name}/verification`
+    pub async fn get_space_verification(
+        &self,
+        space_id_or_name: impl Display,
+    ) -> Result<SpaceVerification> {
+        let response = self
+            .client
+            .request(
+                Method::GET,
+                &format!("/spaces/{}/verification", segment(space_id_or_name)),
                 &[],
                 Body::Empty,
             )
@@ -1518,8 +1565,13 @@ impl Metablock {
     /// Every record says whether it can be changed. A record whose `block` is set is
     /// the address record of a block hostname: it is kept up to date for the block and
     /// cannot be deleted while the block uses it. The `NS` and `SOA` records of the
-    /// domain delegate it to Metablock and cannot be deleted either. Every other
-    /// record is yours, created with this API or before it.
+    /// domain delegate it to Metablock and cannot be deleted either. The records under
+    /// the domain of another hosted Space of the Organization are changed in that Space
+    /// only. Every other record is yours, created with this API or before it.
+    ///
+    /// Only the records of the domain of the Space and of the names under it are
+    /// listed. The request fails with a validation error while the domain is not
+    /// verified.
     ///
     /// `GET /spaces/{space_id_or_name}/records`
     pub async fn list_space_records(
@@ -1805,6 +1857,36 @@ impl Metablock {
                 ),
                 &[],
                 Body::json(body)?,
+            )
+            .await?;
+        response.json()
+    }
+
+    /// Verify a Space's domain
+    ///
+    /// Verifies the domain of a Space, and returns the Space with `domain_status` set to
+    /// `verified`. The Space can then have blocks and, when `hosted` is `true`, DNS
+    /// records.
+    ///
+    /// The `TXT` record of the domain must be published first. A domain under a
+    /// verified domain of the same Organization needs no record. Verifying a domain
+    /// which is verified already changes nothing.
+    ///
+    /// The request fails with a validation error when:
+    ///
+    /// - the `TXT` record is not found, or has another value. A new record can take
+    ///   some time to be visible: try again later
+    /// - the domain overlaps a domain which another Organization has verified
+    ///
+    /// `POST /spaces/{space_id_or_name}/verification`
+    pub async fn verify_space_domain(&self, space_id_or_name: impl Display) -> Result<Space> {
+        let response = self
+            .client
+            .request(
+                Method::POST,
+                &format!("/spaces/{}/verification", segment(space_id_or_name)),
+                &[],
+                Body::Empty,
             )
             .await?;
         response.json()

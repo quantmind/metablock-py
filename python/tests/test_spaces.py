@@ -58,6 +58,13 @@ async def test_space_extension_blocks(cli: Metablock) -> None:
     assert isinstance(blocks, list)
 
 
+async def test_space_verification(cli: Metablock) -> None:
+    spaces = await cli.spaces.get_list()
+    verification = await cli.spaces.verification(spaces[0].id)
+    assert verification.domain == spaces[0].domain
+    assert verification.domain_status == spaces[0].domain_status
+
+
 async def test_space_records(cli: Metablock) -> None:
     spaces = await cli.spaces.get_list()
     if not spaces[0].hosted:

@@ -346,21 +346,6 @@ impl std::fmt::Display for Exchange {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[non_exhaustive]
-pub struct ExchangeMetadata {
-    pub exchange: Exchange,
-    /// exchange description
-    #[serde(default)]
-    pub description: String,
-    /// exchange URL
-    #[serde(default)]
-    pub url: String,
-    /// exchange API JSON schema
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub api_key_schema: Option<Map<String, Value>>,
-}
-
 #[derive(Clone, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[non_exhaustive]
 pub enum FluidHftOptionType {
@@ -1859,61 +1844,6 @@ pub enum AnyInput {
     /// A model this version of the client does not know
     #[serde(other)]
     Unknown,
-}
-
-/// Query parameters of `get_exchanges`
-#[derive(Clone, Debug, Default, PartialEq)]
-#[non_exhaustive]
-pub struct GetExchangesQuery {
-    /// Limit the number of results
-    pub limit: Option<i64>,
-    pub cursor: Option<String>,
-    pub search: Option<String>,
-}
-
-impl GetExchangesQuery {
-    /// Create it from the required fields
-    pub fn new() -> Self {
-        Self {
-            limit: None,
-            cursor: None,
-            search: None,
-        }
-    }
-
-    /// Limit the number of results
-    pub fn limit(mut self, limit: i64) -> Self {
-        self.limit = Some(limit);
-        self
-    }
-
-    /// Set `cursor`
-    pub fn cursor(mut self, cursor: impl Into<String>) -> Self {
-        self.cursor = Some(cursor.into());
-        self
-    }
-
-    /// Set `search`
-    pub fn search(mut self, search: impl Into<String>) -> Self {
-        self.search = Some(search.into());
-        self
-    }
-}
-
-impl GetExchangesQuery {
-    pub(crate) fn pairs(&self) -> Vec<(&'static str, String)> {
-        let mut pairs = Vec::new();
-        if let Some(value) = &self.limit {
-            pairs.push(("limit", value.to_string()));
-        }
-        if let Some(value) = &self.cursor {
-            pairs.push(("cursor", value.to_string()));
-        }
-        if let Some(value) = &self.search {
-            pairs.push(("search", value.to_string()));
-        }
-        pairs
-    }
 }
 
 /// Query parameters of `get_figi_securities`

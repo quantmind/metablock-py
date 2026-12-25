@@ -5195,121 +5195,6 @@
                 }
             }
         },
-        "/exchanges": {
-            "get": {
-                "tags": [
-                    "Exchanges"
-                ],
-                "summary": "List exchanges",
-                "description": "Retrieve a list of exchanges satisfying the query string",
-                "operationId": "get_exchanges",
-                "parameters": [
-                    {
-                        "name": "limit",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "integer",
-                            "maximum": 500,
-                            "exclusiveMinimum": 0,
-                            "description": "Limit the number of results",
-                            "default": 250,
-                            "title": "Limit"
-                        },
-                        "description": "Limit the number of results"
-                    },
-                    {
-                        "name": "cursor",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "",
-                            "title": "Cursor"
-                        }
-                    },
-                    {
-                        "name": "search",
-                        "in": "query",
-                        "required": false,
-                        "schema": {
-                            "type": "string",
-                            "default": "",
-                            "title": "Search"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Successful Response",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "type": "array",
-                                    "items": {
-                                        "$ref": "#/components/schemas/ExchangeMetadata"
-                                    },
-                                    "title": "Response Get Exchanges"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "Validation Error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/HTTPValidationError"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        "/exchanges/{exchange}": {
-            "get": {
-                "tags": [
-                    "Exchanges"
-                ],
-                "summary": "Get an exchange",
-                "description": "Retrieve an exchange by id",
-                "operationId": "get_exchange",
-                "parameters": [
-                    {
-                        "name": "exchange",
-                        "in": "path",
-                        "required": true,
-                        "schema": {
-                            "$ref": "#/components/schemas/Exchange",
-                            "title": "Exchange name"
-                        }
-                    }
-                ],
-                "responses": {
-                    "200": {
-                        "description": "Successful Response",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/ExchangeMetadata"
-                                }
-                            }
-                        }
-                    },
-                    "422": {
-                        "description": "Validation Error",
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/HTTPValidationError"
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        },
         "/vol-surfaces/{asset}": {
             "get": {
                 "tags": [
@@ -6749,36 +6634,6 @@
                     "polymarket"
                 ],
                 "title": "Exchange"
-            },
-            "ExchangeMetadata": {
-                "properties": {
-                    "exchange": {
-                        "$ref": "#/components/schemas/Exchange"
-                    },
-                    "description": {
-                        "type": "string",
-                        "title": "Description",
-                        "description": "exchange description",
-                        "default": ""
-                    },
-                    "url": {
-                        "type": "string",
-                        "title": "Url",
-                        "description": "exchange URL",
-                        "default": ""
-                    },
-                    "api_key_schema": {
-                        "additionalProperties": true,
-                        "type": "object",
-                        "title": "Api Key Schema",
-                        "description": "exchange API JSON schema"
-                    }
-                },
-                "type": "object",
-                "required": [
-                    "exchange"
-                ],
-                "title": "ExchangeMetadata"
             },
             "ForwardInput": {
                 "properties": {
@@ -9182,10 +9037,6 @@
         {
             "name": "Countries",
             "description": "Country information and metadata for trading"
-        },
-        {
-            "name": "Exchanges",
-            "description": "Manage exchanges"
         },
         {
             "name": "Providers",
