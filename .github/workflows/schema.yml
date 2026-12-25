@@ -18,13 +18,13 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  # the tests sign in to the API with the identity of the job
+  # the tests sign in to the API, and the app token is issued, with the identity
+  # of the job
   id-token: write
 
 jobs:
   schema:
     runs-on: ubuntu-latest
-    # holds the key of the quantmind-clients-bot app, for the main branch only
     environment: clients-bot
     steps:
       - uses: actions/checkout@v4
@@ -73,14 +73,14 @@ jobs:
             .github/instructions/update.instructions.md.
             ${{ inputs.full && 'This is a full run: compare every operation of specs/metablock.json with the managers.' || 'Work from the output of `git diff specs/metablock.json`.' }}
       # the branch is pushed with a token of the quantmind-clients-bot app: a push
-      # made with the token of the run does not start the build workflow
+      # made with the token of the run does not start the build workflow. The app
+      # has no key: its workload federation policy trusts this workflow on main
       - name: App token
         if: steps.spec.outputs.any == 'true' || inputs.full
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         id: app-token
         with:
-          app-id: 6376983
-          private-key: ${{ secrets.CLIENTS_BOT_PRIVATE_KEY }}
+          client-id: Iv23liMjnY22vQlU0pMP
       - name: Open a pull request
         if: steps.spec.outputs.any == 'true' || inputs.full
         uses: peter-evans/create-pull-request@v7
