@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use crate::command::{Result, USER_AGENT, setting};
 
-const TAG: &str = "qm-v";
+const TAG: &str = "v";
 
 pub fn command() -> Command {
     let target = Arg::new("target").long("target").hide(true);

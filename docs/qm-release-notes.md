@@ -15,3 +15,4 @@ clients for the Metablock and Quantmind APIs.
 - `qm login` logs in from the browser.
 - `qm update` updates `qm` to the latest release.
 - The `metablock` and `quantmind` crates have one method for each operation of their API.
+  They are not on crates.io yet: add them to a project from the git repository.

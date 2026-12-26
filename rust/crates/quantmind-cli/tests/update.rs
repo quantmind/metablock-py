@@ -43,14 +43,14 @@ fn files(folder: &TempDir) -> Vec<String> {
 /// A server whose latest release is `version`, with `program` and the checksum of `summed`
 async fn release(version: &str, program: &[u8], summed: &[u8]) -> MockServer {
     let server = MockServer::start().await;
-    let page = format!("/tag/qm-v{version}");
+    let page = format!("/tag/v{version}");
     let redirect = ResponseTemplate::new(302).insert_header("location", page.as_str());
     let sum: String = Sha256::digest(summed)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect();
     let sums = format!("{}  qm-other\n{sum}  qm-test{SUFFIX}\n", "0".repeat(64));
-    let folder = format!("/download/qm-v{version}");
+    let folder = format!("/download/v{version}");
     for (url, response) in [
         ("/latest".to_string(), redirect),
         (page.clone(), ResponseTemplate::new(200)),

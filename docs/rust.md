@@ -8,7 +8,7 @@ generated from the OpenAPI spec of each API.
 Add the one you need:
 
 ```bash
-cargo add quantmind
+cargo add quantmind --git https://github.com/quantmind/quantmind-clients
 ```
 
 ## Create a client
