@@ -74,7 +74,7 @@ jobs:
             .github/instructions/update.instructions.md.
             ${{ inputs.full && 'This is a full run: compare every operation of specs/metablock.json with the managers.' || 'Work from the output of `git diff specs/metablock.json`.' }}
       # the branch is pushed with a token of the quantmind-clients-bot app: a push
-      # made with the token of the run does not start the build workflow. The app
+      # made with the token of the run does not start the build workflows. The app
       # has no key: its workload federation policy trusts this workflow on main
       - name: App token
         if: steps.spec.outputs.any == 'true' || inputs.full

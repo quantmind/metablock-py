@@ -2,7 +2,7 @@
 
 [![PyPI version](https://badge.fury.io/py/metablock.svg)](https://badge.fury.io/py/metablock)
 [![Python versions](https://img.shields.io/pypi/pyversions/metablock.svg)](https://pypi.org/project/metablock)
-[![Build](https://github.com/quantmind/quantmind-clients/workflows/build/badge.svg)](https://github.com/quantmind/quantmind-clients/actions?query=workflow%3Abuild)
+[![Build](https://github.com/quantmind/quantmind-clients/actions/workflows/py-build.yml/badge.svg)](https://github.com/quantmind/quantmind-clients/actions/workflows/py-build.yml)
 [![codecov](https://codecov.io/gh/quantmind/quantmind-clients/branch/main/graph/badge.svg?token=EAdSVpD0Af)](https://codecov.io/gh/quantmind/quantmind-clients)
 
 This is an asynchronous python client for [metablock API](https://api.metablock.io/v1/docs).

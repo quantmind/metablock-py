@@ -40,6 +40,7 @@ Layout:
 Read the instruction files before making changes, they are the authority:
 
 - [.github/instructions/code.instructions.md](.github/instructions/code.instructions.md), tooling, layout and code conventions
+- [.github/instructions/git.instructions.md](.github/instructions/git.instructions.md), branches and pull requests
 - [.github/instructions/update.instructions.md](.github/instructions/update.instructions.md), updating the client from the API spec
 - [.github/instructions/makefile.instructions.md](.github/instructions/makefile.instructions.md), makefile conventions
 - [.github/instructions/rust.instructions.md](.github/instructions/rust.instructions.md), the rust clients and their generator
@@ -59,6 +60,7 @@ The points most often missed:
   reads: never write one that creates, updates or deletes anything.
 - A new documentation page gets a line in the `nav` and in the `llmstxt`
   sections of `mkdocs.yml`, otherwise it is missing from `llms.txt`.
+- Work on a branch and open a pull request, never commit or push to `main`.
 - Never commit or push unless the developer explicitly asks.
 
 ## Before you finish

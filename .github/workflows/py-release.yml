@@ -1,0 +1,49 @@
+name: py-release
+
+# Triggered by `py-v*` tags (push one with `make py-release`). Checks that
+# docs/release-notes.md has a section for the version, runs lint and the test suite, then
+# publishes the package to PyPI. It creates no GitHub Release: those are only for the
+# command lines, see release.yml.
+
+on:
+  push:
+    tags:
+      - "py-v*"
+
+permissions:
+  contents: read
+  # the tests sign in to the API with the identity of the job
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: ci
+    timeout-minutes: 10
+    env:
+      PYTHON_ENV: ci
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the release notes
+        run: |
+          # the section of the tag py-v1.2.3 is "## v1.2.3"
+          TAG="${GITHUB_REF_NAME#py-}"
+          if ! grep -qxF "## ${TAG}" docs/release-notes.md; then
+            echo "No section '## ${TAG}' found in docs/release-notes.md" >&2
+            exit 1
+          fi
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.14"
+      - name: Install dependencies
+        run: uv sync --project python --all-extras --all-groups
+      - name: run lint
+        run: make py-test-lint
+      - name: run tests
+        run: make py-test
+      - name: publish to PyPI
+        run: make py-publish
