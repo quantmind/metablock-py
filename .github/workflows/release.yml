@@ -1,17 +1,17 @@
 name: release
 
-# Triggered by `metablock-py-v*` tags (push one with `make py-release`). Runs lint and
-# the test suite, publishes the package to PyPI, then extracts the matching section from
-# docs/release-notes.md and publishes it as the GitHub Release body. Re-runs
-# idempotently update an existing release rather than failing.
+# Triggered by `py-v*` tags (push one with `make py-release`). Checks that
+# docs/release-notes.md has a section for the version, runs lint and the test suite, then
+# publishes the package to PyPI. It creates no GitHub Release: those are only for the
+# command lines, see qm-release.yml.
 
 on:
   push:
     tags:
-      - "metablock-py-v*"
+      - "py-v*"
 
 permissions:
-  contents: write
+  contents: read
   # the tests sign in to the API with the identity of the job
   id-token: write
 
@@ -23,11 +23,18 @@ jobs:
     env:
       PYTHON_ENV: ci
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       PYPI_TOKEN: ${{ secrets.PYPI_TOKEN }}
 
     steps:
       - uses: actions/checkout@v4
+      - name: Check the release notes
+        run: |
+          # the section of the tag py-v1.2.3 is "## v1.2.3"
+          TAG="${GITHUB_REF_NAME#py-}"
+          if ! grep -qxF "## ${TAG}" docs/release-notes.md; then
+            echo "No section '## ${TAG}' found in docs/release-notes.md" >&2
+            exit 1
+          fi
       - name: Install uv
         uses: astral-sh/setup-uv@v5
         with:
@@ -40,27 +47,3 @@ jobs:
         run: make py-test
       - name: publish to PyPI
         run: make py-publish
-      - name: Extract release notes
-        run: |
-          # the section of the tag metablock-py-v1.2.3 is "## v1.2.3"
-          TAG="${GITHUB_REF_NAME#metablock-py-}"
-          awk -v tag="## ${TAG}" '
-            $0 == tag { in_section = 1; next }
-            /^## / && in_section { exit }
-            in_section { print }
-          ' docs/release-notes.md > /tmp/notes.md
-          if [ ! -s /tmp/notes.md ]; then
-            echo "No section '## ${TAG}' found in docs/release-notes.md" >&2
-            exit 1
-          fi
-          echo "--- extracted notes for ${TAG} ---"
-          cat /tmp/notes.md
-      - name: Publish GitHub Release
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release edit "$TAG" --notes-file /tmp/notes.md
-          else
-            # the latest release is always one of qm, its install scripts download it
-            gh release create "$TAG" --latest=false --title "$TAG" --notes-file /tmp/notes.md
-          fi

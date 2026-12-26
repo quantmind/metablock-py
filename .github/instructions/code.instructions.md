@@ -166,7 +166,7 @@ required organization header. The CLI tests are sync (click's `CliRunner` calls
 
 ## Release
 
-Releases are driven by `metablock-py-v*` tags and `make py-release` — see
+Releases are driven by `py-v*` tags and `make py-release` — see
 [release.instructions.md](./release.instructions.md). `version` in
 `python/pyproject.toml` is the single source of truth: `__version__` reads it back at
 runtime with `importlib.metadata.version("metablock")`, so there is nothing else

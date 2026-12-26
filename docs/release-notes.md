@@ -110,7 +110,7 @@ see **Breaking changes** below.
   its home page links to [metablock.io](https://metablock.io) and
   [docs.metablock.io](https://docs.metablock.io).
 
-[Full changelog](https://github.com/quantmind/metablock-py/compare/v2.0.1...v3.0.0)
+[Full changelog](https://github.com/quantmind/quantmind-clients/compare/py-v2.0.1...py-v3.0.0)
 
 ## v2.0.1
 
@@ -118,7 +118,7 @@ The `ship` command takes a `--timeout` option, defaulting to `METABLOCK_API_TIME
 
 The package now publishes trove classifiers, including the supported Python versions, so the PyPI Python versions badge renders again.
 
-[Full changelog](https://github.com/quantmind/metablock-py/compare/v2.0.0...v2.0.1)
+[Full changelog](https://github.com/quantmind/quantmind-clients/compare/py-v2.0.0...py-v2.0.1)
 
 ## v2.0.0
 
@@ -195,4 +195,4 @@ see **Breaking changes** below before upgrading.
 - Repository guidance moved to `.github/instructions/`, with `CLAUDE.md`
   referencing it.
 
-[Full changelog](https://github.com/quantmind/metablock-py/compare/v1.2.0...v2.0.0)
+[Full changelog](https://github.com/quantmind/quantmind-clients/compare/py-v1.2.0...py-v2.0.0)

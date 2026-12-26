@@ -43,10 +43,10 @@ py-publish:		## publish the python package to pypi
 .PHONY: py-release
 py-release:		## tag the version of the python package (from python/pyproject.toml) and push
 	$(eval VERSION := $(shell grep '^version' python/pyproject.toml | head -1 | sed 's/version = "\(.*\)"/\1/'))
-	@read -p "Tagging with metablock-py-v$(VERSION), are you sure? [Y/n] " ans; \
+	@read -p "Tagging with py-v$(VERSION), are you sure? [Y/n] " ans; \
 	ans=$${ans:-Y}; \
 	if [ "$$ans" = "Y" ] || [ "$$ans" = "y" ]; then \
-		git tag -a metablock-py-v$(VERSION) -m "metablock-py-v$(VERSION)" && git push origin metablock-py-v$(VERSION); \
+		git tag -a py-v$(VERSION) -m "py-v$(VERSION)" && git push origin py-v$(VERSION); \
 	else \
 		echo "Aborted."; \
 	fi
@@ -88,10 +88,10 @@ rs-publish:		## publish the rust crates to crates.io, skipping the ones already 
 .PHONY: rs-release
 rs-release:		## tag the version of the rust crates (from rust/Cargo.toml) and push
 	$(eval VERSION := $(shell grep '^version' rust/Cargo.toml | head -1 | sed 's/version = "\(.*\)"/\1/'))
-	@read -p "Tagging with qm-v$(VERSION), are you sure? [Y/n] " ans; \
+	@read -p "Tagging with v$(VERSION), are you sure? [Y/n] " ans; \
 	ans=$${ans:-Y}; \
 	if [ "$$ans" = "Y" ] || [ "$$ans" = "y" ]; then \
-		git tag -a qm-v$(VERSION) -m "qm-v$(VERSION)" && git push origin qm-v$(VERSION); \
+		git tag -a v$(VERSION) -m "v$(VERSION)" && git push origin v$(VERSION); \
 	else \
 		echo "Aborted."; \
 	fi

@@ -6,6 +6,7 @@ on:
       - deploy
     tags-ignore:
       - "*-v*"
+      - "v*"
 
 jobs:
   build:
