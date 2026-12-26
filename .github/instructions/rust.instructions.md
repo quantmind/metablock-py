@@ -15,7 +15,7 @@ description: How the rust clients are generated from the API specs, and what is 
 
 `make rs-generate` writes the `generated` modules of the crates and
 `docs/qm-reference.md` from `specs/`. **Never edit them by hand**: change the
-generator and run it again. The `rust` workflow fails when they are not up to date.
+generator and run it again. The `build` workflow fails when they are not up to date.
 
 ## What Is Shared
 

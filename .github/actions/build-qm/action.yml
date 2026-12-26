@@ -1,0 +1,61 @@
+name: build-qm
+description: Builds qm for a platform, tests it and installs it with the script. The program is in dist/
+
+inputs:
+  target:
+    description: The rust target to build for
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Install rust
+      shell: bash
+      env:
+        TARGET: ${{ inputs.target }}
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+        rustup target add "$TARGET"
+    - name: Install the musl compiler
+      if: runner.os == 'Linux'
+      shell: bash
+      run: sudo apt-get update && sudo apt-get install -y musl-tools
+    - name: Build
+      working-directory: rust
+      shell: bash
+      env:
+        QM_RELEASE_TARGET: ${{ inputs.target }}
+        TARGET: ${{ inputs.target }}
+      run: |
+        cargo build --release --locked --package quantmind-cli --target "$TARGET"
+        SUFFIX="$([ "$RUNNER_OS" = Windows ] && echo .exe || true)"
+        mkdir -p ../dist
+        cp "target/$TARGET/release/qm$SUFFIX" "../dist/qm-$TARGET$SUFFIX"
+    - name: Test
+      working-directory: rust
+      shell: bash
+      env:
+        QM_RELEASE_TARGET: ${{ inputs.target }}
+        TARGET: ${{ inputs.target }}
+      run: cargo test --release --locked --no-fail-fast --package quantmind-cli --target "$TARGET"
+    - name: Install it with the script
+      # the script installs the program of the machine, so not the one for Intel macs
+      if: inputs.target != 'x86_64-apple-darwin'
+      shell: bash
+      run: |
+        cd dist
+        if [ "$RUNNER_OS" = macOS ]; then shasum -a 256 qm-*; else sha256sum qm-*; fi | tr -d '*' > SHA256SUMS
+        PYTHON="$(command -v python3 || command -v python)"
+        "$PYTHON" -m http.server 8765 --bind 127.0.0.1 &
+        SERVER=$!
+        trap 'kill $SERVER' EXIT
+        curl -fsS --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:8765/SHA256SUMS
+        export QM_DOWNLOAD_URL=http://127.0.0.1:8765
+        if [ "$RUNNER_OS" = Windows ]; then
+          powershell -NoProfile -Command "Get-Content -Raw ../rust/install.ps1 | iex"
+          "$(cygpath "$LOCALAPPDATA")/Programs/qm/qm.exe" --version
+        else
+          sh < ../rust/install.sh
+          ~/.local/bin/qm --version
+        fi

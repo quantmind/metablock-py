@@ -1,0 +1,49 @@
+name: py-build
+
+# Checks the python client, only on pull requests to main. The ruleset of main requires
+# its `build` jobs by name.
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # the tests sign in to the API with the identity of the job, whose subject
+    # is this environment on every branch
+    environment: ci
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PYTHON_ENV: ci
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.13", "3.14", "3.15"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: uv sync --project python --all-extras --all-groups
+      - name: run lint
+        run: make py-test-lint
+      - name: build docs
+        if: matrix.python-version == '3.14'
+        run: make docs
+      - name: run tests
+        run: make py-test
+      - name: upload coverage
+        if: matrix.python-version == '3.14'
+        uses: codecov/codecov-action@v4
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: ./python/build/coverage.xml

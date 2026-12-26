@@ -6,6 +6,9 @@ operation of the API and prints the response as JSON.
 
 ## Install
 
+`qm` is a single program, downloaded from the
+[GitHub releases](https://github.com/quantmind/quantmind-clients/releases). It needs nothing else installed.
+
 On Linux and macOS:
 
 ```bash
@@ -19,10 +22,65 @@ irm https://github.com/quantmind/quantmind-clients/releases/latest/download/inst
 ```
 
 The script installs `qm` in `~/.local/bin`, or in `%LOCALAPPDATA%\Programs\qm` on
-Windows. Set `QM_INSTALL_DIR` to install it in another folder.
+Windows. Check that it works:
 
-`qm update` updates it to the latest release. Both check the SHA-256 checksum of the
-program they download.
+```bash
+qm --version
+```
+
+If the command is not found on Linux or macOS, add the folder to your `PATH`, in
+`~/.bashrc` or `~/.zshrc`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+On Windows the script adds the folder to your `PATH`: open a new terminal to use it.
+
+### Update
+
+```bash
+qm update
+```
+
+It replaces `qm` with the latest release. The update and the install scripts check the
+SHA-256 checksum of the program they download.
+
+### Choose the folder or the version
+
+`QM_INSTALL_DIR` is the folder to install into:
+
+```bash
+curl -fsSL https://github.com/quantmind/quantmind-clients/releases/latest/download/install.sh | QM_INSTALL_DIR=/opt/qm/bin sh
+```
+
+`QM_DOWNLOAD_URL` is the release to install, for example to keep a CI job on one version:
+
+```bash
+curl -fsSL https://github.com/quantmind/quantmind-clients/releases/download/v0.1.0/install.sh |
+  QM_DOWNLOAD_URL=https://github.com/quantmind/quantmind-clients/releases/download/v0.1.0 sh
+```
+
+In PowerShell, set them with `$env:QM_INSTALL_DIR` and `$env:QM_DOWNLOAD_URL` before
+running the script.
+
+### Download it by hand
+
+Each [release](https://github.com/quantmind/quantmind-clients/releases/latest) has
+one program for each platform, and their checksums in `SHA256SUMS`:
+
+| Platform | File |
+|---|---|
+| Linux, x86_64 | `qm-x86_64-unknown-linux-musl` |
+| Linux, arm64 | `qm-aarch64-unknown-linux-musl` |
+| macOS, Apple Silicon | `qm-aarch64-apple-darwin` |
+| macOS, Intel | `qm-x86_64-apple-darwin` |
+| Windows | `qm-x86_64-pc-windows-msvc.exe` |
+
+Rename the file to `qm`, or `qm.exe` on Windows, and move it to a folder of your `PATH`.
+On Linux and macOS make it executable with `chmod +x qm`.
+
+### Build it from the source
 
 With [Rust](https://rustup.rs) 1.88 or later, `qm` can be built from the source. The same
 command updates it:

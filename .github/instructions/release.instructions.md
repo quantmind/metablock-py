@@ -1,5 +1,5 @@
 ---
-applyTo: 'python/pyproject.toml,rust/Cargo.toml,docs/release-notes.md,docs/qm-release-notes.md,.github/workflows/release.yml,.github/workflows/qm-release.yml,Makefile'
+applyTo: 'python/pyproject.toml,rust/Cargo.toml,docs/release-notes.md,docs/qm-release-notes.md,.github/workflows/py-release.yml,.github/workflows/release.yml,Makefile'
 ---
 
 # Release Instructions
@@ -11,7 +11,7 @@ from. The python package is released on PyPI only.
 ## The python package
 
 Releases are driven by `py-v*` git tags. Pushing a tag triggers
-`.github/workflows/release.yml`, which checks that `docs/release-notes.md` has a
+`.github/workflows/py-release.yml`, which checks that `docs/release-notes.md` has a
 `## vX.Y.Z` section for the version, runs lint and the test suite, then publishes
 the package to PyPI (`make py-publish`). It creates no GitHub Release: the release
 notes are kept in `docs/release-notes.md`, which the documentation site publishes.
@@ -24,12 +24,12 @@ notes are kept in `docs/release-notes.md`, which the documentation site publishe
 2. Add a `## vX.Y.Z` section at the top of `docs/release-notes.md` with the
    notes for the release. The header text is matched verbatim by the
    workflow, so it must be `## vX.Y.Z` exactly (no trailing dash, no title
-   after the version). The release workflow fails before publishing if this
+   after the version). The `py-release` workflow fails before publishing if this
    section is missing.
-3. Commit and merge to `main`; let the `build` workflow pass.
+3. Open a pull request to `main` and merge it once the `py-build` workflow passes.
 4. From `main`, run `make py-release` — it reads the version from
    `python/pyproject.toml`, asks for confirmation, then creates an annotated
-   `py-vX.Y.Z` tag and pushes it. The `release` workflow takes it from there.
+   `py-vX.Y.Z` tag and pushes it. The `py-release` workflow takes it from there.
 
 Do not publish to PyPI manually, and do not revive the old
 `head_commit.message == 'release'` flow — the tag-triggered workflow is the
@@ -43,13 +43,14 @@ has drifted from the client.
 ## qm and the rust crates
 
 `qm` and the crates have one version, in `rust/Cargo.toml`. Pushing a `v*` tag
-triggers `.github/workflows/qm-release.yml`, which builds `qm` for each platform and
+triggers `.github/workflows/release.yml`, which builds `qm` for each platform and
 creates the GitHub Release with the programs, their checksums and the install scripts.
 
 1. Bump `version` in `rust/Cargo.toml`, with the version of the `metablock` and
    `quantmind` dependencies, and run `cargo check` in `rust/` to update `Cargo.lock`.
 2. Add a `## vX.Y.Z` section at the top of `docs/qm-release-notes.md`.
-3. Commit and merge to `main`; let the `rust` workflow pass.
+3. Open a pull request to `main` and merge it once the `build` workflow passes, which
+   builds `qm` for each platform too.
 4. From `main`, run `make rs-release`.
 
 The version is always three numbers, `qm update` compares them. The latest GitHub
